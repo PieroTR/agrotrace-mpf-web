@@ -80,7 +80,14 @@
     .page-title h2 { font-size: 1.08rem; font-weight: 700; color: var(--text); }
     .page-title p { font-size: 0.78rem; color: var(--text-secondary); }
 
-    .header-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .header-actions { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+
+    .btn-refresh {
+      display: inline-flex; align-items: center; gap: 0.4rem; background: white;
+      border: 1px solid var(--border); padding: 0.42rem 0.85rem; border-radius: 999px;
+      font-size: 0.77rem; font-weight: 700; color: var(--primary); cursor: pointer; transition: 0.18s;
+    }
+    .btn-refresh:hover { background: #f8fafc; border-color: var(--primary-light); }
 
     .role-selector {
       display: flex; align-items: center; gap: 0.5rem; background: #ecfdf5;
@@ -161,7 +168,7 @@
       background: var(--card); border-radius: var(--radius); padding: 1.55rem;
       border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 1.4rem;
     }
-    .card.dimmed { opacity: 0.58; pointer-events: none; position: relative; }
+    .card.dimmed { opacity: 0.55; pointer-events: none; position: relative; }
     .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.2rem; }
     .card-header h3 { font-size: 1.02rem; font-weight: 700; color: var(--text); }
     .card-header p { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.15rem; }
@@ -199,8 +206,8 @@
     }
     .net-calc {
       background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 9px;
-      padding: 0.6rem 0.9rem; font-size: 0.8rem; color: #334155; margin-bottom: 0.75rem;
-      display: flex; justify-content: space-between; font-weight: 600;
+      padding: 0.65rem 0.9rem; font-size: 0.8rem; color: #334155; margin-bottom: 0.75rem;
+      display: flex; justify-content: space-between; align-items: center; font-weight: 600;
     }
     .btn-primary {
       background: linear-gradient(135deg, var(--primary), var(--primary-light));
@@ -272,14 +279,12 @@
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             2. Fitosanidad y Auditoría
           </span>
-          <span class="lock-tag" id="tag-fito" style="display:none">Solo Campo</span>
         </button>
         <button class="nav-item" id="nav-acopio" onclick="showTab('acopio', this, 'Acopio en Balanza y Liquidación', 'Validación sanitaria en recepción y cálculo de pagos al productor')">
           <span class="nav-item-left">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
             3. Acopio y Liquidación
           </span>
-          <span class="lock-tag" id="tag-acopio" style="display:none">Solo Planta</span>
         </button>
         <button class="nav-item" id="nav-trazabilidad" onclick="showTab('trazabilidad', this, 'Trazabilidad Inversa de Exportación', 'Rastreo completo desde contenedor marítimo hasta parcela de origen')">
           <span class="nav-item-left">
@@ -311,13 +316,16 @@
         <p id="headerSub">Consulta consolidada en tiempo real desde MySQL Cloud</p>
       </div>
       <div class="header-actions">
+        <button class="btn-refresh" onclick="sincronizarTodo(this)" title="Sincronizar tablas con MySQL">
+          ↻ Sincronizar
+        </button>
         <div class="role-selector">
-          <span>Perfil Activo:</span>
+          <span>Perfil:</span>
           <select id="activeUser" onchange="cambiarOperador(this.value)">
             <option value="admin_dba">Administrador DBA (Acceso Total)</option>
-            <option value="inspector_campo">Ing. C. Mendoza — Inspector de Campo</option>
-            <option value="operador_balanza">L. Paredes — Operador de Balanza</option>
-            <option value="jefe_liquidaciones">M. Quispe — Jefe de Liquidaciones</option>
+            <option value="inspector_campo">Ing. C. Mendoza — Inspector Campo</option>
+            <option value="operador_balanza">L. Paredes — Operador Balanza</option>
+            <option value="jefe_liquidaciones">M. Quispe — Jefe Liquidaciones</option>
           </select>
         </div>
         <div class="status-pill">
@@ -332,7 +340,7 @@
       <div class="role-banner" id="roleBanner">
         <div class="role-banner-info">
           <strong id="roleTitle">Sesión: Administrador DBA (avnadmin) — Supervisión Integral</strong>
-          <span id="roleDesc">Tienes acceso completo a todos los módulos operativos, auditoría de triggers y reportes ejecutivos.</span>
+          <span id="roleDesc">Tienes acceso total a control fitosanitario, recepción en balanza, liquidaciones y auditoría.</span>
         </div>
         <div class="role-perms" id="rolePerms">
           <span class="perm-chip">✓ Fitosanidad</span>
@@ -365,11 +373,11 @@
             <p>Calcula monto neto según tarifa vigente</p>
           </div>
         </div>
-        <div class="step-card" onclick="document.getElementById('nav-trazabilidad').click()">
+        <div class="step-card" onclick="document.getElementById('nav-vistas').click(); cargarVista('liquidaciones', document.getElementById('btn-vista-liq'))">
           <div class="step-num">4</div>
           <div>
-            <h4>Auditoría EUDR</h4>
-            <p>Rastrea el pallet hasta su parcela</p>
+            <h4>Ver Pago Emitido</h4>
+            <p>Consulta la liquidación en Vistas Analíticas</p>
           </div>
         </div>
       </div>
@@ -388,22 +396,22 @@
         </div>
         <div class="kpi-card">
           <div>
-            <div class="kpi-label">Lógica en Servidor</div>
-            <div class="kpi-value">15 Objetos</div>
-            <div class="kpi-sub">3 FN · 3 SP · 5 Triggers · 4 Vistas</div>
+            <div class="kpi-label">Lotes Aptos Cosecha</div>
+            <div class="kpi-value" id="kpiAptos">—</div>
+            <div class="kpi-sub" id="kpiLotesTotal">De — lotes registrados</div>
           </div>
-          <div class="kpi-icon" style="background:#fef3c7;color:#d97706;">
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <div class="kpi-icon" style="background:#dbeafe;color:#1d4ed8;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 7 8 11.7z"/></svg>
           </div>
         </div>
         <div class="kpi-card">
           <div>
-            <div class="kpi-label">Lotes Registrados</div>
-            <div class="kpi-value" id="kpiLotes">—</div>
-            <div class="kpi-sub">Trazabilidad Parcela-Pallet</div>
+            <div class="kpi-label">Tickets de Acopio</div>
+            <div class="kpi-value" id="kpiTickets">—</div>
+            <div class="kpi-sub">Pesajes en balanza registrados</div>
           </div>
-          <div class="kpi-icon" style="background:#dbeafe;color:#1d4ed8;">
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 7 8 11.7z"/></svg>
+          <div class="kpi-icon" style="background:#fef3c7;color:#d97706;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
           </div>
         </div>
         <div class="kpi-card">
@@ -431,7 +439,7 @@
             <div class="segmented">
               <button class="active" onclick="cargarVista('territorial', this)">Resumen Territorial</button>
               <button onclick="cargarVista('certificaciones', this)">Estado Certificaciones</button>
-              <button onclick="cargarVista('liquidaciones', this)">Liquidaciones Productor</button>
+              <button id="btn-vista-liq" onclick="cargarVista('liquidaciones', this)">Liquidaciones Productor</button>
             </div>
             <input type="text" class="search-box" placeholder="Filtrar resultados en tabla..." oninput="filtrarTabla(this.value, 'tabla-vistas')">
           </div>
@@ -449,7 +457,7 @@
                 <p>Ejecuta <code>sp_registrar_aplicacion_fito</code> y bloquea cosecha por carencia</p>
               </div>
             </div>
-            <form onsubmit="enviarForm(event, '/api/fito', 'msg-fito', true)">
+            <form onsubmit="enviarForm(event, '/api/fito', 'msg-fito')">
               <div class="form-grid">
                 <div class="form-group full">
                   <label>Seleccionar Lote Agrícola</label>
@@ -488,7 +496,7 @@
                 <p>Ejecuta <code>sp_habilitar_lote</code> y registra trazabilidad en auditoría</p>
               </div>
             </div>
-            <form onsubmit="enviarForm(event, '/api/habilitar-lote', 'msg-hab', true)">
+            <form onsubmit="enviarForm(event, '/api/habilitar-lote', 'msg-hab')">
               <div class="form-grid">
                 <div class="form-group full">
                   <label>Seleccionar Lote Agrícola</label>
@@ -521,7 +529,7 @@
           <div class="card-header">
             <div>
               <h3>Bitácora de Auditoría de Estados (<code>auditoria_estado_lote</code>)</h3>
-              <p>Historial inmutable disparado automáticamente por el trigger <code>trg_lote_estado_au</code></p>
+              <p>Se actualiza automáticamente tras cada cambio de estado en los formularios superiores</p>
             </div>
           </div>
           <div class="table-wrap" id="tabla-auditoria">Cargando auditoría...</div>
@@ -538,7 +546,7 @@
                 <p>Protegido por <code>trg_ticket_acopio_bi</code> (rechaza lotes no aptos)</p>
               </div>
             </div>
-            <form onsubmit="enviarForm(event, '/api/ticket', 'msg-tck', false, true)">
+            <form onsubmit="enviarForm(event, '/api/ticket', 'msg-tck', true)">
               <div class="form-grid">
                 <div class="form-group full">
                   <label>Lote de Origen (Debe estar APTO_COSECHA)</label>
@@ -559,7 +567,7 @@
               </div>
               <div class="net-calc">
                 <span>Peso Neto Calculado en Balanza:</span>
-                <span id="lbl-peso-neto" style="color:#059669">1200.00 kg</span>
+                <span id="lbl-peso-neto" style="color:#059669;font-size:0.95rem">1200.00 kg</span>
               </div>
               <button class="btn-primary" type="submit">Registrar Ticket de Acopio</button>
             </form>
@@ -570,18 +578,18 @@
             <div class="card-header">
               <div>
                 <h3>Emitir Liquidación al Productor</h3>
-                <p>Ejecuta <code>sp_liquidar_ticket</code> con cálculo automático de peso neto</p>
+                <p>Ejecuta <code>sp_liquidar_ticket</code> con cálculo automático de pago</p>
               </div>
             </div>
             <form onsubmit="enviarForm(event, '/api/liquidar', 'msg-liq')">
               <div class="form-grid">
                 <div class="form-group full">
                   <label>Seleccionar Ticket de Acopio</label>
-                  <select name="id_ticket" id="sel-ticket-liq" required></select>
+                  <select name="id_ticket" id="sel-ticket-liq" onchange="calcPagoEstimado()" required></select>
                 </div>
                 <div class="form-group full">
                   <label>Tarifa de Acopio Aplicable</label>
-                  <select name="id_tarifa" id="sel-tarifa-liq" required></select>
+                  <select name="id_tarifa" id="sel-tarifa-liq" onchange="calcPagoEstimado()" required></select>
                 </div>
                 <div class="form-group full">
                   <label>Modalidad de Pago</label>
@@ -591,6 +599,10 @@
                     <option value="ABONO_COOPERATIVA">ABONO A COOPERATIVA</option>
                   </select>
                 </div>
+              </div>
+              <div class="net-calc">
+                <span>Monto Referencial Bruto:</span>
+                <span id="lbl-pago-est" style="color:#1d4ed8;font-size:0.95rem">—</span>
               </div>
               <button class="btn-primary" type="submit">Emitir Liquidación Oficial</button>
             </form>
@@ -626,7 +638,7 @@
             <div class="segmented">
               <button class="active" onclick="cargarPadron('productores', this)">Productores Registrados</button>
               <button onclick="cargarPadron('parcelas', this)">Parcelas Georreferenciadas</button>
-              <button onclick="cargarPadron('lotes', this)">Lotes Agrícolas</button>
+              <button onclick="cargarPadron('lotes', this)">Lotes Agrícolas (Estados)</button>
             </div>
             <input type="text" class="search-box" placeholder="Buscar en padrón..." oninput="filtrarTabla(this.value, 'tabla-padron')">
           </div>
@@ -638,11 +650,26 @@
 
   <script>
     const cacheTablas = {};
+    let catalogosCache = { tickets: [], tarifas: [] };
 
     function calcNeto() {
       const b = parseFloat(document.getElementById("inp-bruto").value) || 0;
       const t = parseFloat(document.getElementById("inp-tara").value) || 0;
       document.getElementById("lbl-peso-neto").textContent = `${Math.max(0, b - t).toFixed(2)} kg`;
+    }
+
+    function calcPagoEstimado() {
+      const idT = document.getElementById("sel-ticket-liq").value;
+      const idTf = document.getElementById("sel-tarifa-liq").value;
+      const t = catalogosCache.tickets.find(x => String(x.id_ticket ?? Object.values(x)[0]) === String(idT));
+      const tf = catalogosCache.tarifas.find(x => String(x.id_tarifa ?? Object.values(x)[0]) === String(idTf));
+      if (t && tf) {
+        const peso = parseFloat(t.peso_neto_kg || (t.peso_bruto_kg - (t.peso_tara_kg || 0)) || 0);
+        const precio = parseFloat(tf.tarifa_kg || tf.precio_kg || 0);
+        document.getElementById("lbl-pago-est").textContent = `S/ ${(peso * precio).toFixed(2)} (${peso.toFixed(1)} kg × S/ ${precio})`;
+      } else {
+        document.getElementById("lbl-pago-est").textContent = "Calculado por SP en servidor";
+      }
     }
 
     function generarCodigoTicket() {
@@ -705,13 +732,13 @@
       if (val === null || val === undefined) return "";
       const s = String(val);
       const upper = s.toUpperCase();
-      if (["APTO_COSECHA", "VIGENTE", "EMITIDA", "PAGADA", "EXPORTACION", "APROBADA", "ACTIVO"].includes(upper)) {
+      if (["APTO_COSECHA", "HABILITADO_PARA_COSECHA", "VIGENTE", "EMITIDA", "PAGADA", "EXPORTACION", "APROBADA", "ACTIVO"].includes(upper)) {
         return `<span class="badge badge-green">${s}</span>`;
       }
-      if (["RESTRINGIDO_CARENCIA", "POR_VENCER", "PENDIENTE", "EN_TRANSITO"].includes(upper)) {
+      if (["RESTRINGIDO_CARENCIA", "RESTRINGIDO", "POR_VENCER", "PENDIENTE", "EN_TRANSITO"].includes(upper)) {
         return `<span class="badge badge-amber">${s}</span>`;
       }
-      if (["BLOQUEADO_CALIDAD", "VENCIDA", "ANULADA", "RECHAZADA", "SUSPENDIDO"].includes(upper)) {
+      if (["BLOQUEADO_CALIDAD", "BLOQUEADO", "VENCIDA", "ANULADA", "RECHAZADA", "SUSPENDIDO"].includes(upper)) {
         return `<span class="badge badge-red">${s}</span>`;
       }
       if (["CACAO", "CAFE", "ORGANICO", "FAIRTRADE"].includes(upper)) {
@@ -743,12 +770,17 @@
       renderTable(filtrados, containerId);
     }
 
-    async function cargarCatalogos() {
+    async function cargarCatalogos(selectTicketId = null) {
       const res = await fetch("/api/catalogos");
       const json = await res.json();
       if (!json.ok) return;
       const { lotes, productos, inspectores, tickets, tarifas } = json.data;
-      document.getElementById("kpiLotes").textContent = lotes.length;
+      catalogosCache = { tickets, tarifas };
+
+      const aptos = lotes.filter(l => String(l.estado_lote || l.estado || "").toUpperCase().includes("APTO") || String(l.estado_lote || l.estado || "").toUpperCase().includes("HABILITADO")).length;
+      document.getElementById("kpiAptos").textContent = aptos;
+      document.getElementById("kpiLotesTotal").textContent = `De ${lotes.length} lotes registrados`;
+      document.getElementById("kpiTickets").textContent = tickets.length;
 
       const optLotes = lotes.map(l => {
         const id = l.id_lote ?? Object.values(l)[0];
@@ -758,19 +790,21 @@
       }).join("") || `<option value="1">Lote #1</option>`;
 
       ["sel-lote-fito", "sel-lote-hab", "sel-lote-tck"].forEach(id => {
+        const prev = document.getElementById(id).value;
         document.getElementById(id).innerHTML = optLotes;
+        if (prev) document.getElementById(id).value = prev;
       });
 
       document.getElementById("sel-producto-fito").innerHTML = productos.map(p => {
         const id = p.id_producto ?? Object.values(p)[0];
         const nom = p.nombre_comercial || p.nombre || `Producto #${id}`;
-        const car = p.dias_carencia !== undefined ? ` (${p.dias_carencia} días carencia)` : "";
+        const car = (p.periodo_carencia_dias ?? p.dias_carencia) !== undefined ? ` (${p.periodo_carencia_dias ?? p.dias_carencia} días carencia)` : "";
         return `<option value="${id}">${nom}${car}</option>`;
       }).join("") || `<option value="1">Producto #1</option>`;
 
       document.getElementById("sel-inspector-tck").innerHTML = inspectores.map(i => {
         const id = i.id_inspector ?? Object.values(i)[0];
-        const nom = i.nombres ? `${i.nombres} ${i.apellidos || ""}` : `Inspector #${id}`;
+        const nom = i.nombre_completo || (i.nombres ? `${i.nombres} ${i.apellidos || ""}` : `Inspector #${id}`);
         return `<option value="${id}">${nom}</option>`;
       }).join("") || `<option value="1">Inspector #1</option>`;
 
@@ -781,12 +815,18 @@
         return `<option value="${id}">${cod}${peso}</option>`;
       }).join("") || `<option value="1">Ticket #1</option>`;
 
+      if (selectTicketId) {
+        document.getElementById("sel-ticket-liq").value = String(selectTicketId);
+      }
+
       document.getElementById("sel-tarifa-liq").innerHTML = tarifas.map(tf => {
         const id = tf.id_tarifa ?? Object.values(tf)[0];
-        const dest = tf.destino_mercado || tf.descripcion || `Tarifa #${id}`;
-        const precio = tf.precio_kg ? ` — S/ ${tf.precio_kg}/kg` : "";
+        const dest = tf.cultivo ? `${tf.cultivo} (${tf.tipo_mercado || ""})` : (tf.destino_mercado || `Tarifa #${id}`);
+        const precio = (tf.tarifa_kg ?? tf.precio_kg) ? ` — S/ ${tf.tarifa_kg ?? tf.precio_kg}/kg` : "";
         return `<option value="${id}">${dest}${precio}</option>`;
       }).join("") || `<option value="1">Tarifa #1</option>`;
+
+      calcPagoEstimado();
     }
 
     async function cargarVista(nombre, btn) {
@@ -826,6 +866,31 @@
       }
     }
 
+    async function sincronizarTodo(btnSync = null, selectTicketId = null) {
+      if (btnSync) btnSync.textContent = "↻ Sincronizando...";
+      await cargarCatalogos(selectTicketId);
+
+      const btnVistaActiva = document.querySelector("#sec-vistas .segmented button.active");
+      if (btnVistaActiva) {
+        const texto = btnVistaActiva.textContent.toLowerCase();
+        if (texto.includes("territorial")) await cargarVista("territorial");
+        else if (texto.includes("certificaciones")) await cargarVista("certificaciones");
+        else if (texto.includes("liquidaciones")) await cargarVista("liquidaciones");
+      }
+
+      await cargarExtra("auditoria", "tabla-auditoria");
+      await cargarExtra("trazabilidad", "tabla-trazabilidad");
+
+      const btnPadronActivo = document.querySelector("#sec-padron .segmented button.active");
+      if (btnPadronActivo) {
+        const textoP = btnPadronActivo.textContent.toLowerCase();
+        if (textoP.includes("productores")) await cargarExtra("productores", "tabla-padron");
+        else if (textoP.includes("parcelas")) await cargarExtra("parcelas", "tabla-padron");
+        else if (textoP.includes("lotes")) await cargarExtra("lotes", "tabla-padron");
+      }
+      if (btnSync) btnSync.textContent = "↻ Sincronizar";
+    }
+
     function showTab(id, btn, title, sub) {
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
       document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
@@ -835,10 +900,13 @@
       document.getElementById("headerSub").textContent = sub;
       if (id === "fito") cargarExtra("auditoria", "tabla-auditoria");
       if (id === "trazabilidad") cargarExtra("trazabilidad", "tabla-trazabilidad");
-      if (id === "padron") cargarExtra("productores", "tabla-padron");
+      if (id === "padron") {
+        const btnP = document.querySelector("#sec-padron .segmented button.active");
+        cargarPadron(btnP && btnP.textContent.toLowerCase().includes("lotes") ? "lotes" : "productores");
+      }
     }
 
-    async function enviarForm(e, url, alertId, refreshAud = false, refreshCats = false) {
+    async function enviarForm(e, url, alertId, isNewTicket = false) {
       e.preventDefault();
       const btn = e.target.querySelector("button[type='submit']");
       btn.disabled = true;
@@ -856,10 +924,10 @@
         const json = await res.json();
         box.textContent = json.ok ? json.mensaje : json.error;
         box.classList.add(json.ok ? "ok" : "err");
+
         if (json.ok) {
-          await cargarCatalogos();
-          if (refreshAud) cargarExtra("auditoria", "tabla-auditoria");
-          if (refreshCats) generarCodigoTicket();
+          if (isNewTicket) generarCodigoTicket();
+          await sincronizarTodo(null, json.nuevo_ticket_id || null);
         }
       } catch (err) {
         box.textContent = "Error de conexión con el servidor.";

@@ -42,7 +42,6 @@ def get_sp_params(proc_name):
 def call_sp_smart(proc_name, payload):
     params_meta = get_sp_params(proc_name)
     if not params_meta:
-        # Fallback directo si INFORMATION_SCHEMA no devuelve metadatos
         args = list(payload.values())
     else:
         args = []
@@ -56,7 +55,6 @@ def call_sp_smart(proc_name, payload):
                     val = v
                     break
             if val is None:
-                # Asignación posicional de respaldo
                 idx = p["ORDINAL_POSITION"] - 1
                 vals = list(payload.values())
                 val = vals[idx] if idx < len(vals) else None
@@ -119,7 +117,7 @@ def vistas(nombre):
         "auditoria": "SELECT * FROM auditoria_estado_lote ORDER BY 1 DESC LIMIT 30",
         "productores": "SELECT * FROM productor LIMIT 50",
         "parcelas": "SELECT * FROM parcela LIMIT 50",
-        "lotes": "SELECT * FROM lote_agricola LIMIT 50"
+        "lotes": "SELECT * FROM lote_agricola ORDER BY 1 DESC LIMIT 50"
     }
     if nombre not in mapa:
         return jsonify({"ok": False, "error": "Vista no permitida"}), 400
@@ -157,7 +155,7 @@ def habilitar_lote():
             "motivo": d["motivo"],
             "usuario": d["usuario"]
         })
-        return jsonify({"ok": True, "mensaje": f"Estado del lote actualizado a {d['nuevo_estado']} y auditado automáticamente."})
+        return jsonify({"ok": True, "mensaje": f"Estado del lote actualizado a {d['nuevo_estado']} y registrado en auditoría."})
     except mysql.connector.Error as err:
         return jsonify({"ok": False, "error": f"MySQL ({err.errno}): {err.msg}"}), 400
     except Exception as e:
@@ -168,7 +166,6 @@ def crear_ticket():
     d = request.json
     conn = get_db()
     try:
-        # Detectar columnas reales de ticket_acopio para evitar errores de nombre
         cols_info = query_all("""
             SELECT COLUMN_NAME, EXTRA FROM INFORMATION_SCHEMA.COLUMNS
             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ticket_acopio'
@@ -203,9 +200,14 @@ def crear_ticket():
         sql = f"INSERT INTO ticket_acopio ({', '.join(insert_cols)}) VALUES ({placeholders})"
         cur = conn.cursor()
         cur.execute(sql, insert_vals)
+        nuevo_id = cur.lastrowid
         conn.commit()
         cur.close()
-        return jsonify({"ok": True, "mensaje": f"Ticket {d['codigo_ticket']} registrado en balanza correctamente."})
+        return jsonify({
+            "ok": True,
+            "nuevo_ticket_id": nuevo_id,
+            "mensaje": f"Ticket {d['codigo_ticket']} registrado en balanza y listo para liquidar."
+        })
     except mysql.connector.Error as err:
         conn.rollback()
         return jsonify({"ok": False, "error": f"Validación Balanza / Trigger ({err.errno}): {err.msg}"}), 400
@@ -224,7 +226,7 @@ def liquidar_ticket():
             "id_tarifa": d["id_tarifa"],
             "forma_pago": d["forma_pago"]
         })
-        return jsonify({"ok": True, "mensaje": "Liquidación oficial emitida y calculada correctamente."})
+        return jsonify({"ok": True, "mensaje": "Liquidación oficial emitida y reflejada en Vistas Analíticas."})
     except mysql.connector.Error as err:
         return jsonify({"ok": False, "error": f"Validación Liquidación ({err.errno}): {err.msg}"}), 400
     except Exception as e:
