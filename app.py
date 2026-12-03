@@ -92,13 +92,14 @@ def health():
 
 @app.route("/api/catalogos")
 def catalogos():
-    data = {"lotes": [], "productos": [], "inspectores": [], "tickets": [], "tarifas": []}
+    data = {"lotes": [], "productos": [], "inspectores": [], "tickets": [], "tarifas": [], "formas_pago": []}
     queries = {
-        "lotes": "SELECT * FROM lote_agricola ORDER BY 1 DESC LIMIT 50",
-        "productos": "SELECT * FROM producto_fitosanitario ORDER BY 1 ASC LIMIT 50",
-        "inspectores": "SELECT * FROM inspector ORDER BY 1 ASC LIMIT 50",
-        "tickets": "SELECT * FROM ticket_acopio ORDER BY 1 DESC LIMIT 50",
-        "tarifas": "SELECT * FROM tarifa_acopio ORDER BY 1 ASC LIMIT 50",
+        "lotes": "SELECT * FROM lote_agricola ORDER BY id_lote DESC LIMIT 50",
+        "productos": "SELECT * FROM producto_fitosanitario ORDER BY id_producto ASC LIMIT 50",
+        "inspectores": "SELECT * FROM inspector ORDER BY id_inspector ASC LIMIT 50",
+        "tickets": "SELECT * FROM ticket_acopio ORDER BY fecha_recepcion DESC LIMIT 50",
+        "tarifas": "SELECT * FROM tarifa_acopio ORDER BY id_tarifa ASC LIMIT 50",
+        "formas_pago": "SELECT * FROM forma_pago ORDER BY 1 ASC LIMIT 20"
     }
     for key, sql in queries.items():
         try:
@@ -117,7 +118,8 @@ def vistas(nombre):
         "auditoria": "SELECT * FROM auditoria_estado_lote ORDER BY 1 DESC LIMIT 30",
         "productores": "SELECT * FROM productor LIMIT 50",
         "parcelas": "SELECT * FROM parcela LIMIT 50",
-        "lotes": "SELECT * FROM lote_agricola ORDER BY 1 DESC LIMIT 50"
+        "lotes": "SELECT * FROM lote_agricola ORDER BY id_lote DESC LIMIT 50",
+        "tickets": "SELECT * FROM ticket_acopio ORDER BY fecha_recepcion DESC LIMIT 50"
     }
     if nombre not in mapa:
         return jsonify({"ok": False, "error": "Vista no permitida"}), 400
@@ -134,14 +136,15 @@ def registrar_fito():
         call_sp_smart("sp_registrar_aplicacion_fito", {
             "id_lote": d["id_lote"],
             "id_producto": d["id_producto"],
+            "id_inspector": d.get("id_inspector", 1),
             "fecha_aplicacion": d["fecha_aplicacion"],
             "dosis": d["dosis"],
             "unidad": d["unidad"],
             "responsable": d["responsable"]
         })
-        return jsonify({"ok": True, "mensaje": "Aplicación fitosanitaria registrada. El lote pasó a estado restringido según días de carencia."})
+        return jsonify({"ok": True, "mensaje": "Aplicación fitosanitaria registrada. Periodo de carencia actualizado automáticamente."})
     except mysql.connector.Error as err:
-        return jsonify({"ok": False, "error": f"MySQL ({err.errno}): {err.msg}"}), 400
+        return jsonify({"ok": False, "error": f"Regla Sanitaria MySQL ({err.errno}): {err.msg}"}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -155,9 +158,9 @@ def habilitar_lote():
             "motivo": d["motivo"],
             "usuario": d["usuario"]
         })
-        return jsonify({"ok": True, "mensaje": f"Estado del lote actualizado a {d['nuevo_estado']} y registrado en auditoría."})
+        return jsonify({"ok": True, "mensaje": f"Estado del lote actualizado a {d['nuevo_estado']} y auditado en bitácora."})
     except mysql.connector.Error as err:
-        return jsonify({"ok": False, "error": f"MySQL ({err.errno}): {err.msg}"}), 400
+        return jsonify({"ok": False, "error": f"Validación Lote / Trigger ({err.errno}): {err.msg}"}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -172,19 +175,24 @@ def crear_ticket():
         """)
         col_names = {c["COLUMN_NAME"].lower() for c in cols_info if "auto_increment" not in (c["EXTRA"] or "").lower()}
 
+        nro = d["nro_ticket"].strip()
+        bruto = float(d["peso_bruto"])
+        tara = float(d["peso_tara"])
+        descarte = float(d.get("porcentaje_descarte", 2.0))
+        neto = round((bruto - tara) * (1 - descarte / 100.0), 2)
+
         valores_posibles = {
+            "nro_ticket": nro,
+            "codigo_ticket": nro,
             "id_lote": int(d["id_lote"]),
             "id_inspector": int(d["id_inspector"]),
-            "codigo_ticket": d["codigo_ticket"].strip(),
-            "peso_bruto_kg": float(d["peso_bruto"]),
-            "peso_bruto": float(d["peso_bruto"]),
-            "peso_tara_kg": float(d["peso_tara"]),
-            "peso_tara": float(d["peso_tara"]),
-            "peso_neto_kg": round(float(d["peso_bruto"]) - float(d["peso_tara"]), 2),
+            "peso_bruto_kg": bruto,
+            "tara_kg": tara,
+            "peso_tara_kg": tara,
+            "porcentaje_descarte": descarte,
+            "peso_neto_kg": neto,
             "humedad_pct": float(d["humedad"]),
-            "humedad": float(d["humedad"]),
             "calibre_mm": float(d["calibre"]),
-            "calibre": float(d["calibre"]),
             "estado_ticket": "PENDIENTE"
         }
 
@@ -200,13 +208,12 @@ def crear_ticket():
         sql = f"INSERT INTO ticket_acopio ({', '.join(insert_cols)}) VALUES ({placeholders})"
         cur = conn.cursor()
         cur.execute(sql, insert_vals)
-        nuevo_id = cur.lastrowid
         conn.commit()
         cur.close()
         return jsonify({
             "ok": True,
-            "nuevo_ticket_id": nuevo_id,
-            "mensaje": f"Ticket {d['codigo_ticket']} registrado en balanza y listo para liquidar."
+            "nuevo_nro_ticket": nro,
+            "mensaje": f"Ticket {nro} registrado en balanza (Peso Neto: {neto} kg)."
         })
     except mysql.connector.Error as err:
         conn.rollback()
@@ -222,11 +229,13 @@ def liquidar_ticket():
     d = request.json
     try:
         call_sp_smart("sp_liquidar_ticket", {
-            "id_ticket": d["id_ticket"],
+            "nro_ticket": d["nro_ticket"],
+            "id_ticket": d["nro_ticket"],
             "id_tarifa": d["id_tarifa"],
+            "id_forma_pago": d["forma_pago"],
             "forma_pago": d["forma_pago"]
         })
-        return jsonify({"ok": True, "mensaje": "Liquidación oficial emitida y reflejada en Vistas Analíticas."})
+        return jsonify({"ok": True, "mensaje": f"Liquidación emitida para el ticket {d['nro_ticket']} y reflejada en Vistas Analíticas."})
     except mysql.connector.Error as err:
         return jsonify({"ok": False, "error": f"Validación Liquidación ({err.errno}): {err.msg}"}), 400
     except Exception as e:
