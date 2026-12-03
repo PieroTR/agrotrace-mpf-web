@@ -3,233 +3,513 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgroTrace-MPF | Machu Picchu Foods S.A.C.</title>
+  <title>AgroTrace-MPF | Plataforma de Trazabilidad & Acopio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
+      --sidebar-bg: #0f291e;
+      --sidebar-hover: #183d2d;
+      --sidebar-active: #22543d;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
       --primary: #1b4332;
       --primary-light: #2d6a4f;
-      --accent: #d4a373;
-      --bg: #f4f6f5;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --success-bg: #dcfce7;
-      --success-txt: #166534;
-      --error-bg: #fee2e2;
-      --error-txt: #991b1b;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --muted: #94a3b8;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    /* SIDEBAR */
+    aside {
+      width: 270px; background: var(--sidebar-bg); color: white; display: flex;
+      flex-direction: column; justify-content: space-between; padding: 1.5rem 1rem;
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; padding: 0 0.5rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, #34d399, #059669);
+      display: grid; place-items: center; font-weight: 800; font-size: 1.1rem; color: #064e3b;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+    .brand-text h1 { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-text span { font-size: 0.72rem; color: #a7f3d0; font-weight: 500; display: block; }
+
+    .nav-label {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em;
+      color: #6ee7b7; opacity: 0.7; font-weight: 700; margin: 1.4rem 0 0.5rem 0.75rem;
+    }
+    .nav-menu { display: flex; flex-direction: column; gap: 0.3rem; }
+    .nav-item {
+      display: flex; align-items: center; gap: 0.75rem; width: 100%; border: none;
+      background: transparent; color: #cbd5e1; padding: 0.75rem 0.9rem; border-radius: 10px;
+      font-size: 0.87rem; font-weight: 600; cursor: pointer; text-align: left; transition: all 0.18s ease;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); color: white; }
+    .nav-item.active {
+      background: linear-gradient(90deg, var(--sidebar-active), rgba(34, 84, 61, 0.6));
+      color: white; box-shadow: inset 3px 0 0 #34d399;
+    }
+    .nav-item svg { width: 18px; height: 18px; opacity: 0.85; flex-shrink: 0; }
+
+    .sidebar-footer {
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 0.85rem; font-size: 0.75rem; color: #94a3b8;
+    }
+    .sidebar-footer strong { color: #e2e8f0; display: block; margin-bottom: 0.2rem; }
+
+    /* MAIN CONTENT */
+    .wrapper { margin-left: 270px; flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
     header {
-      background: linear-gradient(135deg, var(--primary), var(--primary-light));
-      color: white; padding: 1.2rem 2rem; display: flex; justify-content: space-between;
-      align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      background: rgba(255,255,255,0.85); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border); padding: 1rem 2rem;
+      display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+      position: sticky; top: 0; z-index: 40;
     }
-    header h1 { font-size: 1.35rem; letter-spacing: 0.3px; }
-    header p { font-size: 0.85rem; opacity: 0.88; }
-    .badge-db {
-      background: rgba(255,255,255,0.16); padding: 0.45rem 0.9rem; border-radius: 999px;
-      font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;
+    .page-title h2 { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+    .page-title p { font-size: 0.8rem; color: var(--text-secondary); }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0.95rem;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: #f8fafc; border: 1px solid var(--border); color: var(--text-secondary);
     }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; }
-    .dot.ok { background: #4ade80; }
-    .dot.err { background: #f87171; }
-    nav {
-      background: white; border-bottom: 1px solid var(--border); padding: 0 2rem;
-      display: flex; gap: 0.5rem; overflow-x: auto;
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+    .pulse-dot.ok { background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18); }
+    .pulse-dot.err { background: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18); }
+
+    main { padding: 1.75rem 2rem; max-width: 1400px; width: 100%; margin: 0 auto; }
+
+    /* KPI CARDS */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.1rem; margin-bottom: 1.75rem;
     }
-    nav button {
-      background: none; border: none; padding: 0.95rem 1.2rem; font-size: 0.92rem;
-      font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent;
-      white-space: nowrap; transition: 0.2s;
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 1.2rem 1.35rem; box-shadow: var(--shadow-sm); display: flex;
+      justify-content: space-between; align-items: flex-start; transition: transform 0.2s;
     }
-    nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
-    main { max-width: 1280px; margin: 1.8rem auto; padding: 0 1.5rem; }
-    .section { display: none; }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .kpi-label { font-size: 0.76rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--text); margin: 0.35rem 0 0.2rem; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 0.74rem; color: #059669; font-weight: 600; }
+    .kpi-icon {
+      width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+      background: #ecfdf5; color: #059669;
+    }
+
+    /* SECTIONS & CARDS */
+    .section { display: none; animation: fadeIn 0.25s ease; }
     .section.active { display: block; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 1.5rem; }
     .card {
-      background: var(--card); border-radius: 12px; padding: 1.5rem;
-      border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.04); margin-bottom: 1.5rem;
+      background: var(--card); border-radius: var(--radius); padding: 1.6rem;
+      border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 1.5rem;
     }
-    .card h2 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.3rem; }
-    .card .sub { font-size: 0.83rem; color: var(--muted); margin-bottom: 1.1rem; }
-    .sub-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
-    .sub-tabs button {
-      padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid var(--border);
-      background: #f9fafb; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;
     }
-    .sub-tabs button.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .card-header h3 { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+    .card-header p { font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.15rem; }
+
+    /* SEGMENTED TABS + SEARCH */
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem; margin-bottom: 1.1rem; }
+    .segmented {
+      display: inline-flex; background: #f1f5f9; padding: 0.3rem; border-radius: 10px;
+      border: 1px solid var(--border); flex-wrap: wrap; gap: 0.25rem;
+    }
+    .segmented button {
+      border: none; background: transparent; padding: 0.5rem 0.95rem; border-radius: 8px;
+      font-size: 0.81rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; transition: 0.18s;
+    }
+    .segmented button.active {
+      background: white; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .search-box {
+      padding: 0.52rem 0.9rem; border: 1px solid var(--border); border-radius: 9px;
+      font-size: 0.83rem; width: 250px; background: #f8fafc; outline: none; transition: 0.2s;
+    }
+    .search-box:focus { border-color: var(--primary-light); background: white; box-shadow: 0 0 0 3px rgba(45,106,79,0.12); }
+
+    /* FORMS */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
     .form-group { margin-bottom: 0.85rem; }
-    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: #374151; }
+    .form-group.full { grid-column: span 2; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 0.35rem; color: #334155; }
     input, select {
-      width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 7px; font-size: 0.9rem;
+      width: 100%; padding: 0.6rem 0.85rem; border: 1px solid #cbd5e1; border-radius: 9px;
+      font-size: 0.86rem; color: var(--text); background: #f8fafc; transition: 0.18s;
     }
-    .btn-submit {
-      background: var(--primary); color: white; border: none; padding: 0.65rem 1.2rem;
-      border-radius: 7px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 0.4rem;
+    input:focus, select:focus {
+      outline: none; border-color: var(--primary-light); background: white;
+      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.12);
     }
-    .btn-submit:hover { background: var(--primary-light); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white; border: none; padding: 0.72rem 1.25rem; border-radius: 9px;
+      font-weight: 700; font-size: 0.86rem; cursor: pointer; width: 100%;
+      margin-top: 0.35rem; box-shadow: 0 4px 12px rgba(27, 67, 50, 0.2); transition: 0.2s;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(27, 67, 50, 0.28); }
+
+    /* ALERTS */
     .alert {
-      padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.88rem; margin-top: 0.9rem; display: none; font-weight: 500;
+      padding: 0.85rem 1rem; border-radius: 10px; font-size: 0.84rem; margin-top: 1rem;
+      display: none; font-weight: 600; border: 1px solid transparent;
     }
-    .alert.ok { display: block; background: var(--success-bg); color: var(--success-txt); }
-    .alert.err { display: block; background: var(--error-bg); color: var(--error-txt); }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { padding: 0.65rem 0.85rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: #f8fafc; font-weight: 700; color: var(--primary); white-space: nowrap; }
-    tr:hover td { background: #f9fafb; }
+    .alert.ok { display: block; background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .alert.err { display: block; background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+    /* MODERN TABLE */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 11px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th {
+      background: #f8fafc; font-weight: 700; color: #334155; text-transform: uppercase;
+      font-size: 0.71rem; letter-spacing: 0.05em; padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
+    }
+    td { padding: 0.85rem 1rem; border-bottom: 1px solid #f1f5f9; color: #1e293b; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f8fafc; }
+
+    /* SEMANTIC BADGES */
+    .badge {
+      display: inline-block; padding: 0.24rem 0.65rem; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em;
+    }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+
+    @media (max-width: 900px) {
+      aside { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; }
+      .wrapper { margin-left: 0; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: span 1; }
+    }
   </style>
 </head>
 <body>
-  <header>
+
+  <!-- SIDEBAR -->
+  <aside>
     <div>
-      <h1>AgroTrace-MPF | Sistema de Trazabilidad Agroexportadora</h1>
-      <p>Machu Picchu Foods S.A.C. — Base de Datos Relacional mpf_trazabilidad_db</p>
-    </div>
-    <div class="badge-db">
-      <span class="dot" id="dbDot"></span>
-      <span id="dbStatus">Conectando a MySQL Cloud...</span>
-    </div>
-  </header>
-
-  <nav>
-    <button class="active" onclick="showTab('vistas', this)">1. Vistas Analíticas</button>
-    <button onclick="showTab('fito', this)">2. Fitosanidad y Auditoría (SP)</button>
-    <button onclick="showTab('acopio', this)">3. Acopio y Liquidación (Triggers)</button>
-    <button onclick="showTab('trazabilidad', this)">4. Trazabilidad de Pallets</button>
-  </nav>
-
-  <main>
-    <!-- SECCIÓN 1: VISTAS -->
-    <div id="sec-vistas" class="section active">
-      <div class="card">
-        <h2>Consultas Consolidadas (Vistas SQL)</h2>
-        <p class="sub">Lectura en tiempo real desde las vistas de mpf_trazabilidad_db en Aiven Cloud</p>
-        <div class="sub-tabs">
-          <button class="active" onclick="cargarVista('territorial', this)">v_resumen_territorial</button>
-          <button onclick="cargarVista('certificaciones', this)">v_estado_certificaciones</button>
-          <button onclick="cargarVista('liquidaciones', this)">v_liquidaciones_productor</button>
+      <div class="brand">
+        <div class="brand-icon">MP</div>
+        <div class="brand-text">
+          <h1>AgroTrace-MPF</h1>
+          <span>Machu Picchu Foods S.A.C.</span>
         </div>
-        <div class="table-wrap" id="tabla-vistas">Cargando datos...</div>
       </div>
+
+      <div class="nav-label">Módulos Operativos</div>
+      <nav class="nav-menu">
+        <button class="nav-item active" onclick="showTab('vistas', this, 'Vistas Analíticas & Reportes', 'Consulta consolidada en tiempo real desde MySQL Cloud')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M9 17V9m4 8V5m4 12v-4"/></svg>
+          1. Vistas Analíticas
+        </button>
+        <button class="nav-item" onclick="showTab('fito', this, 'Control Fitosanitario y Auditoría', 'Procedimientos almacenados y bitácora automática por triggers')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          2. Fitosanidad y Auditoría
+        </button>
+        <button class="nav-item" onclick="showTab('acopio', this, 'Acopio en Balanza y Liquidación', 'Validación sanitaria en recepción y cálculo de pagos al productor')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          3. Acopio y Liquidación
+        </button>
+        <button class="nav-item" onclick="showTab('trazabilidad', this, 'Trazabilidad Inversa de Exportación', 'Rastreo completo desde contenedor marítimo hasta parcela de origen')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+          4. Trazabilidad de Pallets
+        </button>
+      </nav>
     </div>
 
-    <!-- SECCIÓN 2: FITOSANIDAD Y AUDITORÍA -->
-    <div id="sec-fito" class="section">
-      <div class="grid-2">
+    <div class="sidebar-footer">
+      <strong>AgroData Consulting</strong>
+      UNMSM · Base de Datos I<br>
+      Esquema: <code>mpf_trazabilidad_db</code>
+    </div>
+  </aside>
+
+  <!-- MAIN WRAPPER -->
+  <div class="wrapper">
+    <header>
+      <div class="page-title">
+        <h2 id="headerTitle">Vistas Analíticas & Reportes</h2>
+        <p id="headerSub">Consulta consolidada en tiempo real desde MySQL Cloud</p>
+      </div>
+      <div class="status-pill">
+        <span class="pulse-dot" id="dbDot"></span>
+        <span id="dbStatus">Conectando a Aiven Cloud...</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- KPI SUMMARY BAR -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Arquitectura SQL</div>
+            <div class="kpi-value">16 Tablas</div>
+            <div class="kpi-sub">3FN + Auditoría Histórica</div>
+          </div>
+          <div class="kpi-icon">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Lógica en Servidor</div>
+            <div class="kpi-value">15 Objetos</div>
+            <div class="kpi-sub">3 FN · 3 SP · 5 Triggers · 4 Vistas</div>
+          </div>
+          <div class="kpi-icon" style="background:#fef3c7;color:#d97706;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Cumplimiento EUDR</div>
+            <div class="kpi-value">GeoJSON</div>
+            <div class="kpi-sub">Trazabilidad Parcela-Pallet</div>
+          </div>
+          <div class="kpi-icon" style="background:#dbeafe;color:#1d4ed8;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 7 8 11.7z"/></svg>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">Registros en Vista</div>
+            <div class="kpi-value" id="kpiRows">—</div>
+            <div class="kpi-sub" id="kpiViewName">v_resumen_territorial</div>
+          </div>
+          <div class="kpi-icon" style="background:#f3e8ff;color:#7e22ce;">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 1: VISTAS -->
+      <div id="sec-vistas" class="section active">
         <div class="card">
-          <h2>Registrar Aplicación Fitosanitaria</h2>
-          <p class="sub">Ejecuta CALL sp_registrar_aplicacion_fito(...) y restringe cosecha por carencia</p>
-          <form onsubmit="enviarForm(event, '/api/fito', 'msg-fito')">
-            <div class="form-group"><label>ID Lote Agrícola</label><input type="number" name="id_lote" value="1" required></div>
-            <div class="form-group"><label>ID Producto Fitosanitario</label><input type="number" name="id_producto" value="1" required></div>
-            <div class="form-group"><label>Fecha de Aplicación</label><input type="date" name="fecha_aplicacion" required></div>
-            <div class="form-group"><label>Dosis Aplicada</label><input type="number" step="0.1" name="dosis" value="1.5" required></div>
-            <div class="form-group">
-              <label>Unidad</label>
-              <select name="unidad"><option>L/ha</option><option>kg/ha</option><option>ml/L</option></select>
+          <div class="card-header">
+            <div>
+              <h3>Explorador de Vistas Consolidadas</h3>
+              <p>Selecciona una vista SQL para inspeccionar los indicadores operativos en vivo</p>
             </div>
-            <div class="form-group"><label>Responsable Técnico</label><input type="text" name="responsable" value="Ing. Carlos Mendoza" required></div>
-            <button class="btn-submit" type="submit">Registrar Aplicación</button>
-          </form>
-          <div id="msg-fito" class="alert"></div>
-        </div>
+          </div>
 
-        <div class="card">
-          <h2>Habilitar / Cambiar Estado de Lote</h2>
-          <p class="sub">Ejecuta CALL sp_habilitar_lote(...) y dispara el trigger de auditoría</p>
-          <form onsubmit="enviarForm(event, '/api/habilitar-lote', 'msg-hab', true)">
-            <div class="form-group"><label>ID Lote Agrícola</label><input type="number" name="id_lote" value="1" required></div>
-            <div class="form-group">
-              <label>Nuevo Estado</label>
-              <select name="nuevo_estado">
-                <option value="APTO_COSECHA">APTO_COSECHA</option>
-                <option value="RESTRINGIDO_CARENCIA">RESTRINGIDO_CARENCIA</option>
-                <option value="BLOQUEADO_CALIDAD">BLOQUEADO_CALIDAD</option>
-              </select>
+          <div class="toolbar">
+            <div class="segmented">
+              <button class="active" onclick="cargarVista('territorial', this)">Resumen Territorial</button>
+              <button onclick="cargarVista('certificaciones', this)">Estado Certificaciones</button>
+              <button onclick="cargarVista('liquidaciones', this)">Liquidaciones Productor</button>
             </div>
-            <div class="form-group"><label>Motivo</label><input type="text" name="motivo" value="Carencia verificada en campo" required></div>
-            <div class="form-group"><label>Usuario Operador</label><input type="text" name="usuario" value="inspector_campo" required></div>
-            <button class="btn-submit" type="submit">Actualizar Estado</button>
-          </form>
-          <div id="msg-hab" class="alert"></div>
+            <input type="text" class="search-box" placeholder="Filtrar resultados en tabla..." oninput="filtrarTabla(this.value, 'tabla-vistas')">
+          </div>
+
+          <div class="table-wrap" id="tabla-vistas">Cargando datos...</div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>Bitácora de Auditoría (auditoria_estado_lote)</h2>
-        <p class="sub">Registros generados automáticamente por el trigger trg_lote_estado_au</p>
-        <div class="table-wrap" id="tabla-auditoria">Cargando auditoría...</div>
-      </div>
-    </div>
-
-    <!-- SECCIÓN 3: ACOPIO Y LIQUIDACIÓN -->
-    <div id="sec-acopio" class="section">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Ingreso de Ticket en Balanza</h2>
-          <p class="sub">Valida integridad con trg_ticket_acopio_bi (rechaza lotes no aptos)</p>
-          <form onsubmit="enviarForm(event, '/api/ticket', 'msg-tck')">
-            <div class="form-group"><label>ID Lote</label><input type="number" name="id_lote" value="1" required></div>
-            <div class="form-group"><label>ID Inspector Planta</label><input type="number" name="id_inspector" value="1" required></div>
-            <div class="form-group"><label>Código Ticket</label><input type="text" name="codigo_ticket" value="TCK-MPF-2026-099" required></div>
-            <div class="form-group"><label>Peso Bruto (kg)</label><input type="number" step="0.1" name="peso_bruto" value="1250" required></div>
-            <div class="form-group"><label>Peso Tara (kg)</label><input type="number" step="0.1" name="peso_tara" value="50" required></div>
-            <div class="form-group"><label>Humedad (%)</label><input type="number" step="0.1" name="humedad" value="7.2" required></div>
-            <div class="form-group"><label>Calibre (mm)</label><input type="number" step="0.1" name="calibre" value="28.0" required></div>
-            <button class="btn-submit" type="submit">Registrar Ticket de Acopio</button>
-          </form>
-          <div id="msg-tck" class="alert"></div>
-        </div>
-
-        <div class="card">
-          <h2>Liquidación Económica de Ticket</h2>
-          <p class="sub">Ejecuta CALL sp_liquidar_ticket(...)</p>
-          <form onsubmit="enviarForm(event, '/api/liquidar', 'msg-liq')">
-            <div class="form-group"><label>ID Ticket Acopio</label><input type="number" name="id_ticket" value="1" required></div>
-            <div class="form-group"><label>ID Tarifa</label><input type="number" name="id_tarifa" value="1" required></div>
-            <div class="form-group">
-              <label>Forma de Pago</label>
-              <select name="forma_pago">
-                <option value="TRANSFERENCIA">TRANSFERENCIA</option>
-                <option value="CHEQUE">CHEQUE</option>
-                <option value="ABONO_COOPERATIVA">ABONO_COOPERATIVA</option>
-              </select>
+      <!-- SECCIÓN 2: FITOSANIDAD Y AUDITORÍA -->
+      <div id="sec-fito" class="section">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Aplicación Fitosanitaria</h3>
+                <p>Ejecuta <code>sp_registrar_aplicacion_fito</code> y bloquea cosecha por carencia</p>
+              </div>
             </div>
-            <button class="btn-submit" type="submit">Generar Liquidación</button>
-          </form>
-          <div id="msg-liq" class="alert"></div>
+            <form onsubmit="enviarForm(event, '/api/fito', 'msg-fito', true)">
+              <div class="form-grid">
+                <div class="form-group"><label>ID Lote Agrícola</label><input type="number" name="id_lote" value="1" required></div>
+                <div class="form-group"><label>ID Producto Fitosanitario</label><input type="number" name="id_producto" value="1" required></div>
+                <div class="form-group"><label>Fecha de Aplicación</label><input type="date" name="fecha_aplicacion" required></div>
+                <div class="form-group"><label>Dosis Aplicada</label><input type="number" step="0.1" name="dosis" value="1.5" required></div>
+                <div class="form-group">
+                  <label>Unidad de Medida</label>
+                  <select name="unidad"><option>L/ha</option><option>kg/ha</option><option>ml/L</option></select>
+                </div>
+                <div class="form-group"><label>Responsable Técnico</label><input type="text" name="responsable" value="Ing. Carlos Mendoza" required></div>
+              </div>
+              <button class="btn-primary" type="submit">Registrar Aplicación Fitosanitaria</button>
+            </form>
+            <div id="msg-fito" class="alert"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Habilitación de Lote Agrícola</h3>
+                <p>Ejecuta <code>sp_habilitar_lote</code> y registra trazabilidad en auditoría</p>
+              </div>
+            </div>
+            <form onsubmit="enviarForm(event, '/api/habilitar-lote', 'msg-hab', true)">
+              <div class="form-grid">
+                <div class="form-group"><label>ID Lote Agrícola</label><input type="number" name="id_lote" value="1" required></div>
+                <div class="form-group">
+                  <label>Nuevo Estado Sanitario</label>
+                  <select name="nuevo_estado">
+                    <option value="APTO_COSECHA">APTO_COSECHA</option>
+                    <option value="RESTRINGIDO_CARENCIA">RESTRINGIDO_CARENCIA</option>
+                    <option value="BLOQUEADO_CALIDAD">BLOQUEADO_CALIDAD</option>
+                  </select>
+                </div>
+                <div class="form-group full"><label>Motivo Técnico / Sustento</label><input type="text" name="motivo" value="Carencia verificada en campo" required></div>
+                <div class="form-group full"><label>Usuario Operador</label><input type="text" name="usuario" value="inspector_campo" required></div>
+              </div>
+              <button class="btn-primary" type="submit">Actualizar Estado del Lote</button>
+            </form>
+            <div id="msg-hab" class="alert"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Bitácora de Auditoría de Estados (<code>auditoria_estado_lote</code>)</h3>
+              <p>Historial inmutable disparado automáticamente por el trigger <code>trg_lote_estado_au</code></p>
+            </div>
+          </div>
+          <div class="table-wrap" id="tabla-auditoria">Cargando auditoría...</div>
         </div>
       </div>
-    </div>
 
-    <!-- SECCIÓN 4: TRAZABILIDAD INVERSA -->
-    <div id="sec-trazabilidad" class="section">
-      <div class="card">
-        <h2>Trazabilidad Inversa de Pallets y Contenedores (v_trazabilidad_pallet)</h2>
-        <p class="sub">Rastreo completo desde el contenedor de exportación hasta la parcela y productor de origen</p>
-        <div class="table-wrap" id="tabla-trazabilidad">Cargando trazabilidad...</div>
+      <!-- SECCIÓN 3: ACOPIO Y LIQUIDACIÓN -->
+      <div id="sec-acopio" class="section">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Recepción y Pesaje en Balanza</h3>
+                <p>Protegido por <code>trg_ticket_acopio_bi</code> (rechaza lotes no aptos)</p>
+              </div>
+            </div>
+            <form onsubmit="enviarForm(event, '/api/ticket', 'msg-tck')">
+              <div class="form-grid">
+                <div class="form-group"><label>ID Lote</label><input type="number" name="id_lote" value="1" required></div>
+                <div class="form-group"><label>ID Inspector Planta</label><input type="number" name="id_inspector" value="1" required></div>
+                <div class="form-group full"><label>Código de Ticket</label><input type="text" name="codigo_ticket" value="TCK-MPF-2026-099" required></div>
+                <div class="form-group"><label>Peso Bruto (kg)</label><input type="number" step="0.1" name="peso_bruto" value="1250" required></div>
+                <div class="form-group"><label>Peso Tara (kg)</label><input type="number" step="0.1" name="peso_tara" value="50" required></div>
+                <div class="form-group"><label>Humedad (%)</label><input type="number" step="0.1" name="humedad" value="7.2" required></div>
+                <div class="form-group"><label>Calibre (mm)</label><input type="number" step="0.1" name="calibre" value="28.0" required></div>
+              </div>
+              <button class="btn-primary" type="submit">Registrar Ticket de Acopio</button>
+            </form>
+            <div id="msg-tck" class="alert"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Liquidación Económica al Productor</h3>
+                <p>Ejecuta <code>sp_liquidar_ticket</code> con cálculo automático de peso neto</p>
+              </div>
+            </div>
+            <form onsubmit="enviarForm(event, '/api/liquidar', 'msg-liq')">
+              <div class="form-grid">
+                <div class="form-group"><label>ID Ticket Acopio</label><input type="number" name="id_ticket" value="1" required></div>
+                <div class="form-group"><label>ID Tarifa Vigente</label><input type="number" name="id_tarifa" value="1" required></div>
+                <div class="form-group full">
+                  <label>Modalidad de Pago</label>
+                  <select name="forma_pago">
+                    <option value="TRANSFERENCIA">TRANSFERENCIA BANCARIA</option>
+                    <option value="CHEQUE">CHEQUE DE GERENCIA</option>
+                    <option value="ABONO_COOPERATIVA">ABONO A COOPERATIVA</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn-primary" type="submit">Emitir Liquidación Oficial</button>
+            </form>
+            <div id="msg-liq" class="alert"></div>
+          </div>
+        </div>
       </div>
-    </div>
-  </main>
+
+      <!-- SECCIÓN 4: TRAZABILIDAD INVERSA -->
+      <div id="sec-trazabilidad" class="section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Trazabilidad Inversa Contenedor → Parcela (<code>v_trazabilidad_pallet</code>)</h3>
+              <p>Auditoría completa de origen para exportación internacional y certificación EUDR</p>
+            </div>
+            <input type="text" class="search-box" placeholder="Buscar pallet, contenedor o productor..." oninput="filtrarTabla(this.value, 'tabla-trazabilidad')">
+          </div>
+          <div class="table-wrap" id="tabla-trazabilidad">Cargando trazabilidad...</div>
+        </div>
+      </div>
+    </main>
+  </div>
 
   <script>
+    const cacheTablas = {};
+
+    function formatBadge(val) {
+      if (val === null || val === undefined) return "";
+      const s = String(val);
+      const upper = s.toUpperCase();
+      if (["APTO_COSECHA", "VIGENTE", "EMITIDA", "PAGADA", "EXPORTACION", "APROBADA", "ACTIVO"].includes(upper)) {
+        return `<span class="badge badge-green">${s}</span>`;
+      }
+      if (["RESTRINGIDO_CARENCIA", "POR_VENCER", "PENDIENTE", "EN_TRANSITO"].includes(upper)) {
+        return `<span class="badge badge-amber">${s}</span>`;
+      }
+      if (["BLOQUEADO_CALIDAD", "VENCIDA", "ANULADA", "RECHAZADA", "SUSPENDIDO"].includes(upper)) {
+        return `<span class="badge badge-red">${s}</span>`;
+      }
+      if (["CACAO", "CAFE", "ORGANICO", "FAIRTRADE"].includes(upper)) {
+        return `<span class="badge badge-blue">${s}</span>`;
+      }
+      return s;
+    }
+
     function renderTable(rows, containerId) {
       const el = document.getElementById(containerId);
       if (!rows || rows.length === 0) {
-        el.innerHTML = "<p style='padding:1rem;color:#6b7280'>Sin registros disponibles.</p>";
+        el.innerHTML = "<p style='padding:1.5rem;color:#64748b;text-align:center'>Sin registros disponibles para mostrar.</p>";
         return;
       }
       const cols = Object.keys(rows[0]);
-      let html = "<table><thead><tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>";
+      let html = "<table><thead><tr>" + cols.map(c => `<th>${c.replace(/_/g, " ")}</th>`).join("") + "</tr></thead><tbody>";
       rows.forEach(r => {
-        html += "<tr>" + cols.map(c => `<td>${r[c] ?? ""}</td>`).join("") + "</tr>";
+        html += "<tr>" + cols.map(c => `<td>${formatBadge(r[c])}</td>`).join("") + "</tr>";
       });
       html += "</tbody></table>";
       el.innerHTML = html;
+    }
+
+    function filtrarTabla(texto, containerId) {
+      const data = cacheTablas[containerId] || [];
+      const q = texto.toLowerCase().trim();
+      if (!q) {
+        renderTable(data, containerId);
+        return;
+      }
+      const filtrados = data.filter(row =>
+        Object.values(row).some(v => String(v ?? "").toLowerCase().includes(q))
+      );
+      renderTable(filtrados, containerId);
     }
 
     async function cargarVista(nombre, btn) {
@@ -237,23 +517,39 @@
         btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
       }
+      const nombresSql = {
+        territorial: "v_resumen_territorial",
+        certificaciones: "v_estado_certificaciones",
+        liquidaciones: "v_liquidaciones_productor"
+      };
+      document.getElementById("kpiViewName").textContent = nombresSql[nombre] || nombre;
       const res = await fetch(`/api/vistas/${nombre}`);
       const json = await res.json();
-      if (json.ok) renderTable(json.data, "tabla-vistas");
-      else document.getElementById("tabla-vistas").innerHTML = `<p style='padding:1rem;color:#991b1b'>${json.error}</p>`;
+      if (json.ok) {
+        cacheTablas["tabla-vistas"] = json.data;
+        document.getElementById("kpiRows").textContent = json.data.length;
+        renderTable(json.data, "tabla-vistas");
+      } else {
+        document.getElementById("tabla-vistas").innerHTML = `<p style='padding:1rem;color:#991b1b'>${json.error}</p>`;
+      }
     }
 
     async function cargarExtra(vista, targetId) {
       const res = await fetch(`/api/vistas/${vista}`);
       const json = await res.json();
-      if (json.ok) renderTable(json.data, targetId);
+      if (json.ok) {
+        cacheTablas[targetId] = json.data;
+        renderTable(json.data, targetId);
+      }
     }
 
-    function showTab(id, btn) {
+    function showTab(id, btn, title, sub) {
       document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
-      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
       document.getElementById(`sec-${id}`).classList.add("active");
       btn.classList.add("active");
+      document.getElementById("headerTitle").textContent = title;
+      document.getElementById("headerSub").textContent = sub;
       if (id === "fito") cargarExtra("auditoria", "tabla-auditoria");
       if (id === "trazabilidad") cargarExtra("trazabilidad", "tabla-trazabilidad");
     }
@@ -276,16 +572,15 @@
       if (json.ok && refreshAud) cargarExtra("auditoria", "tabla-auditoria");
     }
 
-    // Inicializar
     fetch("/api/health").then(r => r.json()).then(d => {
       const dot = document.getElementById("dbDot");
       const txt = document.getElementById("dbStatus");
       if (d.ok) {
         dot.classList.add("ok");
-        txt.textContent = `Conectado: ${d.db} (MySQL ${d.version})`;
+        txt.textContent = `Aiven Cloud · ${d.db} (MySQL ${d.version})`;
       } else {
         dot.classList.add("err");
-        txt.textContent = "Error de conexión BD";
+        txt.textContent = "Sin conexión a Base de Datos";
       }
     });
     cargarVista("territorial");
