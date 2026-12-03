@@ -49,16 +49,18 @@
     }
     .nav-menu { display: flex; flex-direction: column; gap: 0.3rem; }
     .nav-item {
-      display: flex; align-items: center; gap: 0.75rem; width: 100%; border: none;
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; border: none;
       background: transparent; color: #cbd5e1; padding: 0.72rem 0.9rem; border-radius: 10px;
-      font-size: 0.85rem; font-weight: 600; cursor: pointer; text-align: left; transition: all 0.18s ease;
+      font-size: 0.84rem; font-weight: 600; cursor: pointer; text-align: left; transition: all 0.18s ease;
     }
+    .nav-item-left { display: flex; align-items: center; gap: 0.7rem; }
     .nav-item:hover { background: var(--sidebar-hover); color: white; }
     .nav-item.active {
       background: linear-gradient(90deg, var(--sidebar-active), rgba(34, 84, 61, 0.6));
       color: white; box-shadow: inset 3px 0 0 #34d399;
     }
     .nav-item svg { width: 18px; height: 18px; opacity: 0.85; flex-shrink: 0; }
+    .lock-tag { font-size: 0.65rem; background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 6px; color: #fcd34d; }
 
     .sidebar-footer {
       background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
@@ -70,7 +72,7 @@
     .wrapper { margin-left: 280px; flex: 1; display: flex; flex-direction: column; min-width: 0; }
 
     header {
-      background: rgba(255,255,255,0.9); backdrop-filter: blur(12px);
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border); padding: 0.9rem 2rem;
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
       position: sticky; top: 0; z-index: 40;
@@ -81,12 +83,12 @@
     .header-actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 
     .role-selector {
-      display: flex; align-items: center; gap: 0.5rem; background: #f8fafc;
-      border: 1px solid var(--border); padding: 0.32rem 0.75rem; border-radius: 999px;
-      font-size: 0.77rem; font-weight: 600; color: #334155;
+      display: flex; align-items: center; gap: 0.5rem; background: #ecfdf5;
+      border: 1px solid #a7f3d0; padding: 0.36rem 0.85rem; border-radius: 999px;
+      font-size: 0.77rem; font-weight: 700; color: #065f46;
     }
     .role-selector select {
-      border: none; background: transparent; font-weight: 700; color: var(--primary);
+      border: none; background: transparent; font-weight: 800; color: #064e3b;
       font-size: 0.77rem; padding: 0; width: auto; cursor: pointer;
     }
     .role-selector select:focus { box-shadow: none; }
@@ -100,23 +102,54 @@
     .pulse-dot.ok { background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18); }
     .pulse-dot.err { background: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18); }
 
-    main { padding: 1.6rem 2rem; max-width: 1420px; width: 100%; margin: 0 auto; }
+    main { padding: 1.5rem 2rem; max-width: 1420px; width: 100%; margin: 0 auto; }
+
+    /* ROLE BANNER */
+    .role-banner {
+      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+      color: white; border-radius: var(--radius); padding: 1rem 1.4rem;
+      margin-bottom: 1.4rem; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: var(--shadow-sm);
+    }
+    .role-banner-info strong { font-size: 0.95rem; display: block; }
+    .role-banner-info span { font-size: 0.79rem; color: #d1fae5; }
+    .role-perms { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .perm-chip {
+      background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+      padding: 0.28rem 0.7rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+    }
+
+    /* WORKFLOW STEPPER */
+    .workflow-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem; margin-bottom: 1.5rem;
+    }
+    .step-card {
+      background: white; border: 1px solid var(--border); border-radius: 12px;
+      padding: 0.9rem 1.1rem; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 0.8rem;
+    }
+    .step-card:hover { border-color: var(--primary-light); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 8px; background: #ecfdf5; color: var(--primary);
+      font-weight: 800; font-size: 0.82rem; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .step-card h4 { font-size: 0.82rem; font-weight: 700; color: var(--text); }
+    .step-card p { font-size: 0.72rem; color: var(--text-secondary); }
 
     /* KPI CARDS */
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
-      gap: 1.1rem; margin-bottom: 1.6rem;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem; margin-bottom: 1.5rem;
     }
     .kpi-card {
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 1.15rem 1.3rem; box-shadow: var(--shadow-sm); display: flex;
-      justify-content: space-between; align-items: flex-start; transition: transform 0.2s;
+      padding: 1.1rem 1.25rem; box-shadow: var(--shadow-sm); display: flex;
+      justify-content: space-between; align-items: flex-start;
     }
-    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
-    .kpi-label { font-size: 0.74rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-value { font-size: 1.48rem; font-weight: 800; color: var(--text); margin: 0.3rem 0 0.2rem; letter-spacing: -0.02em; }
-    .kpi-sub { font-size: 0.73rem; color: #059669; font-weight: 600; }
-    .kpi-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #ecfdf5; color: #059669; }
+    .kpi-label { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; color: var(--text); margin: 0.25rem 0 0.15rem; }
+    .kpi-sub { font-size: 0.72rem; color: #059669; font-weight: 600; }
+    .kpi-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: #ecfdf5; color: #059669; }
 
     /* SECTIONS & CARDS */
     .section { display: none; animation: fadeIn 0.22s ease; }
@@ -128,6 +161,7 @@
       background: var(--card); border-radius: var(--radius); padding: 1.55rem;
       border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 1.4rem;
     }
+    .card.dimmed { opacity: 0.58; pointer-events: none; position: relative; }
     .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.2rem; }
     .card-header h3 { font-size: 1.02rem; font-weight: 700; color: var(--text); }
     .card-header p { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.15rem; }
@@ -163,6 +197,11 @@
       outline: none; border-color: var(--primary-light); background: white;
       box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.12);
     }
+    .net-calc {
+      background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 9px;
+      padding: 0.6rem 0.9rem; font-size: 0.8rem; color: #334155; margin-bottom: 0.75rem;
+      display: flex; justify-content: space-between; font-weight: 600;
+    }
     .btn-primary {
       background: linear-gradient(135deg, var(--primary), var(--primary-light));
       color: white; border: none; padding: 0.72rem 1.25rem; border-radius: 9px;
@@ -175,7 +214,7 @@
     /* ALERTS */
     .alert {
       padding: 0.85rem 1rem; border-radius: 10px; font-size: 0.82rem; margin-top: 0.9rem;
-      display: none; font-weight: 600; border: 1px solid transparent; line-height: 1.4;
+      display: none; font-weight: 600; border: 1px solid transparent; line-height: 1.45;
     }
     .alert.ok { display: block; background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .alert.err { display: block; background: #fef2f2; color: #991b1b; border-color: #fecaca; }
@@ -222,25 +261,37 @@
 
       <div class="nav-label">Módulos del Sistema</div>
       <nav class="nav-menu">
-        <button class="nav-item active" onclick="showTab('vistas', this, 'Vistas Analíticas & Reportes', 'Consulta consolidada en tiempo real desde MySQL Cloud')">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M9 17V9m4 8V5m4 12v-4"/></svg>
-          1. Vistas Analíticas
+        <button class="nav-item active" id="nav-vistas" onclick="showTab('vistas', this, 'Vistas Analíticas & Reportes', 'Consulta consolidada en tiempo real desde MySQL Cloud')">
+          <span class="nav-item-left">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18M9 17V9m4 8V5m4 12v-4"/></svg>
+            1. Vistas Analíticas
+          </span>
         </button>
-        <button class="nav-item" onclick="showTab('fito', this, 'Control Fitosanitario y Auditoría', 'Procedimientos almacenados y bitácora automática por triggers')">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          2. Fitosanidad y Auditoría
+        <button class="nav-item" id="nav-fito" onclick="showTab('fito', this, 'Control Fitosanitario y Auditoría', 'Procedimientos almacenados y bitácora automática por triggers')">
+          <span class="nav-item-left">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            2. Fitosanidad y Auditoría
+          </span>
+          <span class="lock-tag" id="tag-fito" style="display:none">Solo Campo</span>
         </button>
-        <button class="nav-item" onclick="showTab('acopio', this, 'Acopio en Balanza y Liquidación', 'Validación sanitaria en recepción y cálculo de pagos al productor')">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
-          3. Acopio y Liquidación
+        <button class="nav-item" id="nav-acopio" onclick="showTab('acopio', this, 'Acopio en Balanza y Liquidación', 'Validación sanitaria en recepción y cálculo de pagos al productor')">
+          <span class="nav-item-left">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+            3. Acopio y Liquidación
+          </span>
+          <span class="lock-tag" id="tag-acopio" style="display:none">Solo Planta</span>
         </button>
-        <button class="nav-item" onclick="showTab('trazabilidad', this, 'Trazabilidad Inversa de Exportación', 'Rastreo completo desde contenedor marítimo hasta parcela de origen')">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
-          4. Trazabilidad de Pallets
+        <button class="nav-item" id="nav-trazabilidad" onclick="showTab('trazabilidad', this, 'Trazabilidad Inversa de Exportación', 'Rastreo completo desde contenedor marítimo hasta parcela de origen')">
+          <span class="nav-item-left">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+            4. Trazabilidad de Pallets
+          </span>
         </button>
-        <button class="nav-item" onclick="showTab('padron', this, 'Padrón de Productores y Parcelas', 'Explorador directo de entidades maestras y lotes agrícolas')">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-          5. Padrón y Parcelas
+        <button class="nav-item" id="nav-padron" onclick="showTab('padron', this, 'Padrón de Productores y Parcelas', 'Explorador directo de entidades maestras y lotes agrícolas')">
+          <span class="nav-item-left">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            5. Padrón y Parcelas
+          </span>
         </button>
       </nav>
     </div>
@@ -260,13 +311,13 @@
         <p id="headerSub">Consulta consolidada en tiempo real desde MySQL Cloud</p>
       </div>
       <div class="header-actions">
-        <div class="role-selector" title="Simulación de perfil operativo en planta/campo">
-          <span>Operador:</span>
+        <div class="role-selector">
+          <span>Perfil Activo:</span>
           <select id="activeUser" onchange="cambiarOperador(this.value)">
-            <option value="inspector_campo">Ing. C. Mendoza (Inspector Campo)</option>
-            <option value="operador_balanza">L. Paredes (Operador Balanza)</option>
-            <option value="jefe_liquidaciones">M. Quispe (Liquidaciones MPF)</option>
-            <option value="admin_dba">Administrador DBA (avnadmin)</option>
+            <option value="admin_dba">Administrador DBA (Acceso Total)</option>
+            <option value="inspector_campo">Ing. C. Mendoza — Inspector de Campo</option>
+            <option value="operador_balanza">L. Paredes — Operador de Balanza</option>
+            <option value="jefe_liquidaciones">M. Quispe — Jefe de Liquidaciones</option>
           </select>
         </div>
         <div class="status-pill">
@@ -277,6 +328,52 @@
     </header>
 
     <main>
+      <!-- ROLE CONTEXT BANNER -->
+      <div class="role-banner" id="roleBanner">
+        <div class="role-banner-info">
+          <strong id="roleTitle">Sesión: Administrador DBA (avnadmin) — Supervisión Integral</strong>
+          <span id="roleDesc">Tienes acceso completo a todos los módulos operativos, auditoría de triggers y reportes ejecutivos.</span>
+        </div>
+        <div class="role-perms" id="rolePerms">
+          <span class="perm-chip">✓ Fitosanidad</span>
+          <span class="perm-chip">✓ Habilitación Lotes</span>
+          <span class="perm-chip">✓ Balanza Acopio</span>
+          <span class="perm-chip">✓ Liquidaciones</span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE WORKFLOW GUIDE -->
+      <div class="workflow-bar">
+        <div class="step-card" onclick="document.getElementById('nav-fito').click()">
+          <div class="step-num">1</div>
+          <div>
+            <h4>Control en Campo</h4>
+            <p>Aplica agroquímico o habilita lote apto</p>
+          </div>
+        </div>
+        <div class="step-card" onclick="document.getElementById('nav-acopio').click()">
+          <div class="step-num">2</div>
+          <div>
+            <h4>Recepción en Balanza</h4>
+            <p>Pesa el lote y emite ticket de acopio</p>
+          </div>
+        </div>
+        <div class="step-card" onclick="document.getElementById('nav-acopio').click()">
+          <div class="step-num">3</div>
+          <div>
+            <h4>Liquidación de Pago</h4>
+            <p>Calcula monto neto según tarifa vigente</p>
+          </div>
+        </div>
+        <div class="step-card" onclick="document.getElementById('nav-trazabilidad').click()">
+          <div class="step-num">4</div>
+          <div>
+            <h4>Auditoría EUDR</h4>
+            <p>Rastrea el pallet hasta su parcela</p>
+          </div>
+        </div>
+      </div>
+
       <!-- KPI BAR -->
       <div class="kpi-grid">
         <div class="kpi-card">
@@ -345,7 +442,7 @@
       <!-- SECCIÓN 2: FITOSANIDAD Y AUDITORÍA -->
       <div id="sec-fito" class="section">
         <div class="grid-2">
-          <div class="card">
+          <div class="card" id="card-fito-form">
             <div class="card-header">
               <div>
                 <h3>Registrar Aplicación Fitosanitaria</h3>
@@ -384,7 +481,7 @@
             <div id="msg-fito" class="alert"></div>
           </div>
 
-          <div class="card">
+          <div class="card" id="card-hab-form">
             <div class="card-header">
               <div>
                 <h3>Actualizar Estado del Lote Agrícola</h3>
@@ -434,7 +531,7 @@
       <!-- SECCIÓN 3: ACOPIO Y LIQUIDACIÓN -->
       <div id="sec-acopio" class="section">
         <div class="grid-2">
-          <div class="card">
+          <div class="card" id="card-tck-form">
             <div class="card-header">
               <div>
                 <h3>Recepción y Pesaje en Balanza</h3>
@@ -455,17 +552,21 @@
                   <label>Código de Ticket Único</label>
                   <input type="text" name="codigo_ticket" id="input-codigo-tck" required>
                 </div>
-                <div class="form-group"><label>Peso Bruto (kg)</label><input type="number" step="0.1" name="peso_bruto" value="1250" required></div>
-                <div class="form-group"><label>Peso Tara (kg)</label><input type="number" step="0.1" name="peso_tara" value="50" required></div>
+                <div class="form-group"><label>Peso Bruto (kg)</label><input type="number" step="0.1" name="peso_bruto" id="inp-bruto" value="1250" oninput="calcNeto()" required></div>
+                <div class="form-group"><label>Peso Tara (kg)</label><input type="number" step="0.1" name="peso_tara" id="inp-tara" value="50" oninput="calcNeto()" required></div>
                 <div class="form-group"><label>Humedad (%)</label><input type="number" step="0.1" name="humedad" value="7.2" required></div>
                 <div class="form-group"><label>Calibre (mm)</label><input type="number" step="0.1" name="calibre" value="28.0" required></div>
+              </div>
+              <div class="net-calc">
+                <span>Peso Neto Calculado en Balanza:</span>
+                <span id="lbl-peso-neto" style="color:#059669">1200.00 kg</span>
               </div>
               <button class="btn-primary" type="submit">Registrar Ticket de Acopio</button>
             </form>
             <div id="msg-tck" class="alert"></div>
           </div>
 
-          <div class="card">
+          <div class="card" id="card-liq-form">
             <div class="card-header">
               <div>
                 <h3>Emitir Liquidación al Productor</h3>
@@ -538,6 +639,12 @@
   <script>
     const cacheTablas = {};
 
+    function calcNeto() {
+      const b = parseFloat(document.getElementById("inp-bruto").value) || 0;
+      const t = parseFloat(document.getElementById("inp-tara").value) || 0;
+      document.getElementById("lbl-peso-neto").textContent = `${Math.max(0, b - t).toFixed(2)} kg`;
+    }
+
     function generarCodigoTicket() {
       const num = Math.floor(100 + Math.random() * 900);
       document.getElementById("input-codigo-tck").value = `TCK-MPF-2026-${num}`;
@@ -545,13 +652,53 @@
 
     function cambiarOperador(user) {
       document.getElementById("input-usuario-aud").value = user;
-      const nombres = {
-        inspector_campo: "Ing. Carlos Mendoza",
-        operador_balanza: "Luis Paredes (Balanza)",
-        jefe_liquidaciones: "María Quispe (Finanzas)",
-        admin_dba: "Administrador DBA"
+
+      const perfiles = {
+        admin_dba: {
+          title: "Sesión: Administrador DBA (avnadmin) — Supervisión Integral",
+          desc: "Acceso total a control fitosanitario, recepción en balanza, liquidaciones y auditoría.",
+          responsable: "Administrador DBA",
+          perms: ["✓ Fitosanidad", "✓ Habilitación Lotes", "✓ Balanza Acopio", "✓ Liquidaciones"],
+          tab: "nav-vistas",
+          dim: []
+        },
+        inspector_campo: {
+          title: "Sesión: Ing. Carlos Mendoza — Inspector Técnico de Campo",
+          desc: "Autorizado para registrar aplicaciones fitosanitarias y liberar lotes tras periodo de carencia.",
+          responsable: "Ing. Carlos Mendoza",
+          perms: ["✓ Fitosanidad", "✓ Habilitación Lotes", "✕ Balanza (Solo lectura)"],
+          tab: "nav-fito",
+          dim: ["card-tck-form", "card-liq-form"]
+        },
+        operador_balanza: {
+          title: "Sesión: Luis Paredes — Operador de Balanza y Recepción en Planta",
+          desc: "Autorizado para registrar tickets de acopio verificando estado sanitario APTO_COSECHA.",
+          responsable: "Luis Paredes",
+          perms: ["✓ Balanza Acopio", "✕ Fitosanidad (Solo lectura)"],
+          tab: "nav-acopio",
+          dim: ["card-fito-form", "card-hab-form", "card-liq-form"]
+        },
+        jefe_liquidaciones: {
+          title: "Sesión: María Quispe — Jefatura de Liquidaciones y Pagos",
+          desc: "Autorizada para emitir liquidaciones económicas sobre tickets aprobados en planta.",
+          responsable: "María Quispe",
+          perms: ["✓ Emisión de Liquidaciones", "✓ Reportes Financieros"],
+          tab: "nav-acopio",
+          dim: ["card-fito-form", "card-hab-form", "card-tck-form"]
+        }
       };
-      document.getElementById("input-responsable").value = nombres[user] || user;
+
+      const p = perfiles[user] || perfiles.admin_dba;
+      document.getElementById("roleTitle").textContent = p.title;
+      document.getElementById("roleDesc").textContent = p.desc;
+      document.getElementById("input-responsable").value = p.responsable;
+      document.getElementById("rolePerms").innerHTML = p.perms.map(x => `<span class="perm-chip">${x}</span>`).join("");
+
+      ["card-fito-form", "card-hab-form", "card-tck-form", "card-liq-form"].forEach(id => {
+        document.getElementById(id).classList.toggle("dimmed", p.dim.includes(id));
+      });
+
+      document.getElementById(p.tab).click();
     }
 
     function formatBadge(val) {

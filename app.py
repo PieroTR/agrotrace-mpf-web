@@ -28,7 +28,44 @@ def query_all(sql, params=None):
     finally:
         conn.close()
 
-def call_sp(proc_name, args):
+def get_sp_params(proc_name):
+    sql = """
+        SELECT PARAMETER_NAME, DATA_TYPE, ORDINAL_POSITION
+        FROM INFORMATION_SCHEMA.PARAMETERS
+        WHERE SPECIFIC_SCHEMA = DATABASE()
+          AND SPECIFIC_NAME = %s
+          AND PARAMETER_MODE = 'IN'
+        ORDER BY ORDINAL_POSITION
+    """
+    return query_all(sql, (proc_name,))
+
+def call_sp_smart(proc_name, payload):
+    params_meta = get_sp_params(proc_name)
+    if not params_meta:
+        # Fallback directo si INFORMATION_SCHEMA no devuelve metadatos
+        args = list(payload.values())
+    else:
+        args = []
+        for p in params_meta:
+            pname = (p["PARAMETER_NAME"] or "").lower().lstrip("p_")
+            dtype = (p["DATA_TYPE"] or "").lower()
+            val = None
+            for k, v in payload.items():
+                kl = k.lower()
+                if kl == pname or pname in kl or kl in pname:
+                    val = v
+                    break
+            if val is None:
+                # Asignación posicional de respaldo
+                idx = p["ORDINAL_POSITION"] - 1
+                vals = list(payload.values())
+                val = vals[idx] if idx < len(vals) else None
+            if val is not None and dtype in ("int", "bigint", "smallint", "tinyint"):
+                val = int(float(val))
+            elif val is not None and dtype in ("decimal", "float", "double"):
+                val = float(val)
+            args.append(val)
+
     conn = get_db()
     try:
         cur = conn.cursor(dictionary=True)
@@ -96,17 +133,17 @@ def vistas(nombre):
 def registrar_fito():
     d = request.json
     try:
-        call_sp("sp_registrar_aplicacion_fito", [
-            int(d["id_lote"]),
-            int(d["id_producto"]),
-            d["fecha_aplicacion"],
-            float(d["dosis"]),
-            d["unidad"],
-            d["responsable"]
-        ])
-        return jsonify({"ok": True, "mensaje": "Aplicación fitosanitaria registrada. Periodo de carencia actualizado automáticamente."})
+        call_sp_smart("sp_registrar_aplicacion_fito", {
+            "id_lote": d["id_lote"],
+            "id_producto": d["id_producto"],
+            "fecha_aplicacion": d["fecha_aplicacion"],
+            "dosis": d["dosis"],
+            "unidad": d["unidad"],
+            "responsable": d["responsable"]
+        })
+        return jsonify({"ok": True, "mensaje": "Aplicación fitosanitaria registrada. El lote pasó a estado restringido según días de carencia."})
     except mysql.connector.Error as err:
-        return jsonify({"ok": False, "error": f"Validación MySQL: {err.msg}"}), 400
+        return jsonify({"ok": False, "error": f"MySQL ({err.errno}): {err.msg}"}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -114,15 +151,15 @@ def registrar_fito():
 def habilitar_lote():
     d = request.json
     try:
-        call_sp("sp_habilitar_lote", [
-            int(d["id_lote"]),
-            d["nuevo_estado"],
-            d["motivo"],
-            d["usuario"]
-        ])
-        return jsonify({"ok": True, "mensaje": f"Estado del lote actualizado a {d['nuevo_estado']} y registrado en auditoría."})
+        call_sp_smart("sp_habilitar_lote", {
+            "id_lote": d["id_lote"],
+            "nuevo_estado": d["nuevo_estado"],
+            "motivo": d["motivo"],
+            "usuario": d["usuario"]
+        })
+        return jsonify({"ok": True, "mensaje": f"Estado del lote actualizado a {d['nuevo_estado']} y auditado automáticamente."})
     except mysql.connector.Error as err:
-        return jsonify({"ok": False, "error": f"Regla de Negocio / Trigger: {err.msg}"}), 400
+        return jsonify({"ok": False, "error": f"MySQL ({err.errno}): {err.msg}"}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
@@ -131,27 +168,47 @@ def crear_ticket():
     d = request.json
     conn = get_db()
     try:
+        # Detectar columnas reales de ticket_acopio para evitar errores de nombre
+        cols_info = query_all("""
+            SELECT COLUMN_NAME, EXTRA FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ticket_acopio'
+        """)
+        col_names = {c["COLUMN_NAME"].lower() for c in cols_info if "auto_increment" not in (c["EXTRA"] or "").lower()}
+
+        valores_posibles = {
+            "id_lote": int(d["id_lote"]),
+            "id_inspector": int(d["id_inspector"]),
+            "codigo_ticket": d["codigo_ticket"].strip(),
+            "peso_bruto_kg": float(d["peso_bruto"]),
+            "peso_bruto": float(d["peso_bruto"]),
+            "peso_tara_kg": float(d["peso_tara"]),
+            "peso_tara": float(d["peso_tara"]),
+            "peso_neto_kg": round(float(d["peso_bruto"]) - float(d["peso_tara"]), 2),
+            "humedad_pct": float(d["humedad"]),
+            "humedad": float(d["humedad"]),
+            "calibre_mm": float(d["calibre"]),
+            "calibre": float(d["calibre"]),
+            "estado_ticket": "PENDIENTE"
+        }
+
+        insert_cols = [c for c in valores_posibles if c in col_names]
+        insert_vals = [valores_posibles[c] for c in insert_cols]
+
+        if "fecha_recepcion" in col_names:
+            insert_cols.append("fecha_recepcion")
+            placeholders = ", ".join(["%s"] * len(insert_vals) + ["NOW()"])
+        else:
+            placeholders = ", ".join(["%s"] * len(insert_vals))
+
+        sql = f"INSERT INTO ticket_acopio ({', '.join(insert_cols)}) VALUES ({placeholders})"
         cur = conn.cursor()
-        sql = """
-            INSERT INTO ticket_acopio
-            (id_lote, id_inspector, codigo_ticket, fecha_recepcion, peso_bruto_kg, peso_tara_kg, humedad_pct, calibre_mm)
-            VALUES (%s, %s, %s, NOW(), %s, %s, %s, %s)
-        """
-        cur.execute(sql, (
-            int(d["id_lote"]),
-            int(d["id_inspector"]),
-            d["codigo_ticket"].strip(),
-            float(d["peso_bruto"]),
-            float(d["peso_tara"]),
-            float(d["humedad"]),
-            float(d["calibre"])
-        ))
+        cur.execute(sql, insert_vals)
         conn.commit()
         cur.close()
         return jsonify({"ok": True, "mensaje": f"Ticket {d['codigo_ticket']} registrado en balanza correctamente."})
     except mysql.connector.Error as err:
         conn.rollback()
-        return jsonify({"ok": False, "error": f"Validación de Balanza / Trigger: {err.msg}"}), 400
+        return jsonify({"ok": False, "error": f"Validación Balanza / Trigger ({err.errno}): {err.msg}"}), 400
     except Exception as e:
         conn.rollback()
         return jsonify({"ok": False, "error": str(e)}), 400
@@ -162,14 +219,14 @@ def crear_ticket():
 def liquidar_ticket():
     d = request.json
     try:
-        call_sp("sp_liquidar_ticket", [
-            int(d["id_ticket"]),
-            int(d["id_tarifa"]),
-            d["forma_pago"]
-        ])
-        return jsonify({"ok": True, "mensaje": "Liquidación emitida y calculada oficialmente."})
+        call_sp_smart("sp_liquidar_ticket", {
+            "id_ticket": d["id_ticket"],
+            "id_tarifa": d["id_tarifa"],
+            "forma_pago": d["forma_pago"]
+        })
+        return jsonify({"ok": True, "mensaje": "Liquidación oficial emitida y calculada correctamente."})
     except mysql.connector.Error as err:
-        return jsonify({"ok": False, "error": f"Validación Liquidación: {err.msg}"}), 400
+        return jsonify({"ok": False, "error": f"Validación Liquidación ({err.errno}): {err.msg}"}), 400
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 400
 
