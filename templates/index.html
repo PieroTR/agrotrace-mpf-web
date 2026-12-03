@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroTrace-MPF | Machu Picchu Foods S.A.C.</title>
+  <style>
+    :root {
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --accent: #d4a373;
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success-bg: #dcfce7;
+      --success-txt: #166534;
+      --error-bg: #fee2e2;
+      --error-txt: #991b1b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white; padding: 1.2rem 2rem; display: flex; justify-content: space-between;
+      align-items: center; flex-wrap: wrap; gap: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.35rem; letter-spacing: 0.3px; }
+    header p { font-size: 0.85rem; opacity: 0.88; }
+    .badge-db {
+      background: rgba(255,255,255,0.16); padding: 0.45rem 0.9rem; border-radius: 999px;
+      font-size: 0.82rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; }
+    .dot.ok { background: #4ade80; }
+    .dot.err { background: #f87171; }
+    nav {
+      background: white; border-bottom: 1px solid var(--border); padding: 0 2rem;
+      display: flex; gap: 0.5rem; overflow-x: auto;
+    }
+    nav button {
+      background: none; border: none; padding: 0.95rem 1.2rem; font-size: 0.92rem;
+      font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent;
+      white-space: nowrap; transition: 0.2s;
+    }
+    nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+    main { max-width: 1280px; margin: 1.8rem auto; padding: 0 1.5rem; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 1.5rem;
+      border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.04); margin-bottom: 1.5rem;
+    }
+    .card h2 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.3rem; }
+    .card .sub { font-size: 0.83rem; color: var(--muted); margin-bottom: 1.1rem; }
+    .sub-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .sub-tabs button {
+      padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid var(--border);
+      background: #f9fafb; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+    }
+    .sub-tabs button.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .form-group { margin-bottom: 0.85rem; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: #374151; }
+    input, select {
+      width: 100%; padding: 0.55rem 0.75rem; border: 1px solid #d1d5db; border-radius: 7px; font-size: 0.9rem;
+    }
+    .btn-submit {
+      background: var(--primary); color: white; border: none; padding: 0.65rem 1.2rem;
+      border-radius: 7px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 0.4rem;
+    }
+    .btn-submit:hover { background: var(--primary-light); }
+    .alert {
+      padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.88rem; margin-top: 0.9rem; display: none; font-weight: 500;
+    }
+    .alert.ok { display: block; background: var(--success-bg); color: var(--success-txt); }
+    .alert.err { display: block; background: var(--error-bg); color: var(--error-txt); }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 0.65rem 0.85rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; color: var(--primary); white-space: nowrap; }
+    tr:hover td { background: #f9fafb; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AgroTrace-MPF | Sistema de Trazabilidad Agroexportadora</h1>
+      <p>Machu Picchu Foods S.A.C. — Base de Datos Relacional mpf_trazabilidad_db</p>
+    </div>
+    <div class="badge-db">
+      <span class="dot" id="dbDot"></span>
+      <span id="dbStatus">Conectando a MySQL Cloud...</span>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showTab('vistas', this)">1. Vistas Analíticas</button>
+    <button onclick="showTab('fito', this)">2. Fitosanidad y Auditoría (SP)</button>
+    <button onclick="showTab('acopio', this)">3. Acopio y Liquidación (Triggers)</button>
+    <button onclick="showTab('trazabilidad', this)">4. Trazabilidad de Pallets</button>
+  </nav>
+
+  <main>
+    <!-- SECCIÓN 1: VISTAS -->
+    <div id="sec-vistas" class="section active">
+      <div class="card">
+        <h2>Consultas Consolidadas (Vistas SQL)</h2>
+        <p class="sub">Lectura en tiempo real desde las vistas de mpf_trazabilidad_db en Aiven Cloud</p>
+        <div class="sub-tabs">
+          <button class="active" onclick="cargarVista('territorial', this)">v_resumen_territorial</button>
+          <button onclick="cargarVista('certificaciones', this)">v_estado_certificaciones</button>
+          <button onclick="cargarVista('liquidaciones', this)">v_liquidaciones_productor</button>
+        </div>
+        <div class="table-wrap" id="tabla-vistas">Cargando datos...</div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 2: FITOSANIDAD Y AUDITORÍA -->
+    <div id="sec-fito" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Registrar Aplicación Fitosanitaria</h2>
+          <p class="sub">Ejecuta CALL sp_registrar_aplicacion_fito(...) y restringe cosecha por carencia</p>
+          <form onsubmit="enviarForm(event, '/api/fito', 'msg-fito')">
+            <div class="form-group"><label>ID Lote Agrícola</label><input type="number" name="id_lote" value="1" required></div>
+            <div class="form-group"><label>ID Producto Fitosanitario</label><input type="number" name="id_producto" value="1" required></div>
+            <div class="form-group"><label>Fecha de Aplicación</label><input type="date" name="fecha_aplicacion" required></div>
+            <div class="form-group"><label>Dosis Aplicada</label><input type="number" step="0.1" name="dosis" value="1.5" required></div>
+            <div class="form-group">
+              <label>Unidad</label>
+              <select name="unidad"><option>L/ha</option><option>kg/ha</option><option>ml/L</option></select>
+            </div>
+            <div class="form-group"><label>Responsable Técnico</label><input type="text" name="responsable" value="Ing. Carlos Mendoza" required></div>
+            <button class="btn-submit" type="submit">Registrar Aplicación</button>
+          </form>
+          <div id="msg-fito" class="alert"></div>
+        </div>
+
+        <div class="card">
+          <h2>Habilitar / Cambiar Estado de Lote</h2>
+          <p class="sub">Ejecuta CALL sp_habilitar_lote(...) y dispara el trigger de auditoría</p>
+          <form onsubmit="enviarForm(event, '/api/habilitar-lote', 'msg-hab', true)">
+            <div class="form-group"><label>ID Lote Agrícola</label><input type="number" name="id_lote" value="1" required></div>
+            <div class="form-group">
+              <label>Nuevo Estado</label>
+              <select name="nuevo_estado">
+                <option value="APTO_COSECHA">APTO_COSECHA</option>
+                <option value="RESTRINGIDO_CARENCIA">RESTRINGIDO_CARENCIA</option>
+                <option value="BLOQUEADO_CALIDAD">BLOQUEADO_CALIDAD</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Motivo</label><input type="text" name="motivo" value="Carencia verificada en campo" required></div>
+            <div class="form-group"><label>Usuario Operador</label><input type="text" name="usuario" value="inspector_campo" required></div>
+            <button class="btn-submit" type="submit">Actualizar Estado</button>
+          </form>
+          <div id="msg-hab" class="alert"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Bitácora de Auditoría (auditoria_estado_lote)</h2>
+        <p class="sub">Registros generados automáticamente por el trigger trg_lote_estado_au</p>
+        <div class="table-wrap" id="tabla-auditoria">Cargando auditoría...</div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 3: ACOPIO Y LIQUIDACIÓN -->
+    <div id="sec-acopio" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Ingreso de Ticket en Balanza</h2>
+          <p class="sub">Valida integridad con trg_ticket_acopio_bi (rechaza lotes no aptos)</p>
+          <form onsubmit="enviarForm(event, '/api/ticket', 'msg-tck')">
+            <div class="form-group"><label>ID Lote</label><input type="number" name="id_lote" value="1" required></div>
+            <div class="form-group"><label>ID Inspector Planta</label><input type="number" name="id_inspector" value="1" required></div>
+            <div class="form-group"><label>Código Ticket</label><input type="text" name="codigo_ticket" value="TCK-MPF-2026-099" required></div>
+            <div class="form-group"><label>Peso Bruto (kg)</label><input type="number" step="0.1" name="peso_bruto" value="1250" required></div>
+            <div class="form-group"><label>Peso Tara (kg)</label><input type="number" step="0.1" name="peso_tara" value="50" required></div>
+            <div class="form-group"><label>Humedad (%)</label><input type="number" step="0.1" name="humedad" value="7.2" required></div>
+            <div class="form-group"><label>Calibre (mm)</label><input type="number" step="0.1" name="calibre" value="28.0" required></div>
+            <button class="btn-submit" type="submit">Registrar Ticket de Acopio</button>
+          </form>
+          <div id="msg-tck" class="alert"></div>
+        </div>
+
+        <div class="card">
+          <h2>Liquidación Económica de Ticket</h2>
+          <p class="sub">Ejecuta CALL sp_liquidar_ticket(...)</p>
+          <form onsubmit="enviarForm(event, '/api/liquidar', 'msg-liq')">
+            <div class="form-group"><label>ID Ticket Acopio</label><input type="number" name="id_ticket" value="1" required></div>
+            <div class="form-group"><label>ID Tarifa</label><input type="number" name="id_tarifa" value="1" required></div>
+            <div class="form-group">
+              <label>Forma de Pago</label>
+              <select name="forma_pago">
+                <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                <option value="CHEQUE">CHEQUE</option>
+                <option value="ABONO_COOPERATIVA">ABONO_COOPERATIVA</option>
+              </select>
+            </div>
+            <button class="btn-submit" type="submit">Generar Liquidación</button>
+          </form>
+          <div id="msg-liq" class="alert"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN 4: TRAZABILIDAD INVERSA -->
+    <div id="sec-trazabilidad" class="section">
+      <div class="card">
+        <h2>Trazabilidad Inversa de Pallets y Contenedores (v_trazabilidad_pallet)</h2>
+        <p class="sub">Rastreo completo desde el contenedor de exportación hasta la parcela y productor de origen</p>
+        <div class="table-wrap" id="tabla-trazabilidad">Cargando trazabilidad...</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function renderTable(rows, containerId) {
+      const el = document.getElementById(containerId);
+      if (!rows || rows.length === 0) {
+        el.innerHTML = "<p style='padding:1rem;color:#6b7280'>Sin registros disponibles.</p>";
+        return;
+      }
+      const cols = Object.keys(rows[0]);
+      let html = "<table><thead><tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>";
+      rows.forEach(r => {
+        html += "<tr>" + cols.map(c => `<td>${r[c] ?? ""}</td>`).join("") + "</tr>";
+      });
+      html += "</tbody></table>";
+      el.innerHTML = html;
+    }
+
+    async function cargarVista(nombre, btn) {
+      if (btn) {
+        btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+      const res = await fetch(`/api/vistas/${nombre}`);
+      const json = await res.json();
+      if (json.ok) renderTable(json.data, "tabla-vistas");
+      else document.getElementById("tabla-vistas").innerHTML = `<p style='padding:1rem;color:#991b1b'>${json.error}</p>`;
+    }
+
+    async function cargarExtra(vista, targetId) {
+      const res = await fetch(`/api/vistas/${vista}`);
+      const json = await res.json();
+      if (json.ok) renderTable(json.data, targetId);
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById(`sec-${id}`).classList.add("active");
+      btn.classList.add("active");
+      if (id === "fito") cargarExtra("auditoria", "tabla-auditoria");
+      if (id === "trazabilidad") cargarExtra("trazabilidad", "tabla-trazabilidad");
+    }
+
+    async function enviarForm(e, url, alertId, refreshAud = false) {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const box = document.getElementById(alertId);
+      box.className = "alert";
+      box.style.display = "none";
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      const json = await res.json();
+      box.textContent = json.ok ? json.mensaje : json.error;
+      box.classList.add(json.ok ? "ok" : "err");
+      if (json.ok && refreshAud) cargarExtra("auditoria", "tabla-auditoria");
+    }
+
+    // Inicializar
+    fetch("/api/health").then(r => r.json()).then(d => {
+      const dot = document.getElementById("dbDot");
+      const txt = document.getElementById("dbStatus");
+      if (d.ok) {
+        dot.classList.add("ok");
+        txt.textContent = `Conectado: ${d.db} (MySQL ${d.version})`;
+      } else {
+        dot.classList.add("err");
+        txt.textContent = "Error de conexión BD";
+      }
+    });
+    cargarVista("territorial");
+  </script>
+</body>
+</html>
