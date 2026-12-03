@@ -1,36 +1,46 @@
 import os
 from flask import Flask, render_template, request, jsonify
 import mysql.connector
-from mysql.connector import Error
 from dotenv import load_dotenv
 
 load_dotenv()
 
 app = Flask(__name__)
 
-def get_db_connection():
+def get_db():
     return mysql.connector.connect(
         host=os.getenv("DB_HOST"),
         port=int(os.getenv("DB_PORT", 3306)),
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD"),
-        database=os.getenv("DB_NAME"),
+        database=os.getenv("DB_NAME", "mpf_trazabilidad_db"),
         ssl_disabled=False
     )
 
-def fetch_all(query, params=None):
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+def query_all(sql, params=None):
+    conn = get_db()
     try:
-        cursor.execute(query, params or ())
-        rows = cursor.fetchall()
-        for row in rows:
-            for k, v in row.items():
-                if v is not None and not isinstance(v, (int, float, str, bool)):
-                    row[k] = str(v)
+        cur = conn.cursor(dictionary=True)
+        cur.execute(sql, params or ())
+        rows = cur.fetchall()
+        cur.close()
         return rows
     finally:
-        cursor.close()
+        conn.close()
+
+def call_sp(proc_name, args):
+    conn = get_db()
+    try:
+        cur = conn.cursor(dictionary=True)
+        cur.callproc(proc_name, args)
+        for res in cur.stored_results():
+            res.fetchall()
+        conn.commit()
+        cur.close()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
         conn.close()
 
 @app.route("/")
@@ -40,44 +50,53 @@ def index():
 @app.route("/api/health")
 def health():
     try:
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT DATABASE() AS db, VERSION() AS version")
-        info = cursor.fetchone()
-        cursor.close()
-        conn.close()
-        return jsonify({"ok": True, "db": info["db"], "version": info["version"]})
+        rows = query_all("SELECT DATABASE() AS db, VERSION() AS version")
+        return jsonify({"ok": True, **rows[0]})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
-# --- CONSULTAS A VISTAS Y AUDITORÍA ---
-@app.route("/api/vistas/<nombre_vista>")
-def consultar_vista(nombre_vista):
-    permitidas = {
-        "territorial": "v_resumen_territorial",
-        "certificaciones": "v_estado_certificaciones",
-        "liquidaciones": "v_liquidaciones_productor",
-        "trazabilidad": "v_trazabilidad_pallet",
-        "auditoria": "auditoria_estado_lote"
+@app.route("/api/catalogos")
+def catalogos():
+    data = {"lotes": [], "productos": [], "inspectores": [], "tickets": [], "tarifas": []}
+    queries = {
+        "lotes": "SELECT * FROM lote_agricola ORDER BY 1 DESC LIMIT 50",
+        "productos": "SELECT * FROM producto_fitosanitario ORDER BY 1 ASC LIMIT 50",
+        "inspectores": "SELECT * FROM inspector ORDER BY 1 ASC LIMIT 50",
+        "tickets": "SELECT * FROM ticket_acopio ORDER BY 1 DESC LIMIT 50",
+        "tarifas": "SELECT * FROM tarifa_acopio ORDER BY 1 ASC LIMIT 50",
     }
-    tabla = permitidas.get(nombre_vista)
-    if not tabla:
-        return jsonify({"error": "Vista no permitida"}), 400
-    try:
-        orden = "ORDER BY 1 DESC LIMIT 25" if nombre_vista == "auditoria" else ""
-        data = fetch_all(f"SELECT * FROM {tabla} {orden}")
-        return jsonify({"ok": True, "data": data})
-    except Error as err:
-        return jsonify({"ok": False, "error": err.msg}), 400
+    for key, sql in queries.items():
+        try:
+            data[key] = query_all(sql)
+        except Exception:
+            data[key] = []
+    return jsonify({"ok": True, "data": data})
 
-# --- PROCEDIMIENTO 1: APLICACIÓN FITOSANITARIA ---
+@app.route("/api/vistas/<nombre>")
+def vistas(nombre):
+    mapa = {
+        "territorial": "SELECT * FROM v_resumen_territorial",
+        "certificaciones": "SELECT * FROM v_estado_certificaciones",
+        "liquidaciones": "SELECT * FROM v_liquidaciones_productor",
+        "trazabilidad": "SELECT * FROM v_trazabilidad_pallet",
+        "auditoria": "SELECT * FROM auditoria_estado_lote ORDER BY 1 DESC LIMIT 30",
+        "productores": "SELECT * FROM productor LIMIT 50",
+        "parcelas": "SELECT * FROM parcela LIMIT 50",
+        "lotes": "SELECT * FROM lote_agricola LIMIT 50"
+    }
+    if nombre not in mapa:
+        return jsonify({"ok": False, "error": "Vista no permitida"}), 400
+    try:
+        rows = query_all(mapa[nombre])
+        return jsonify({"ok": True, "data": rows})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
 @app.route("/api/fito", methods=["POST"])
 def registrar_fito():
     d = request.json
-    conn = get_db_connection()
-    cursor = conn.cursor()
     try:
-        cursor.callproc("sp_registrar_aplicacion_fito", [
+        call_sp("sp_registrar_aplicacion_fito", [
             int(d["id_lote"]),
             int(d["id_producto"]),
             d["fecha_aplicacion"],
@@ -85,84 +104,74 @@ def registrar_fito():
             d["unidad"],
             d["responsable"]
         ])
-        conn.commit()
-        return jsonify({"ok": True, "mensaje": "Aplicación fitosanitaria registrada. Lote pasado a estado RESTRINGIDO_CARENCIA."})
-    except Error as err:
-        return jsonify({"ok": False, "error": err.msg}), 400
-    finally:
-        cursor.close()
-        conn.close()
+        return jsonify({"ok": True, "mensaje": "Aplicación fitosanitaria registrada. Periodo de carencia actualizado automáticamente."})
+    except mysql.connector.Error as err:
+        return jsonify({"ok": False, "error": f"Validación MySQL: {err.msg}"}), 400
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
 
-# --- PROCEDIMIENTO 2: HABILITAR / CAMBIAR ESTADO DE LOTE ---
 @app.route("/api/habilitar-lote", methods=["POST"])
 def habilitar_lote():
     d = request.json
-    conn = get_db_connection()
-    cursor = conn.cursor()
     try:
-        cursor.callproc("sp_habilitar_lote", [
+        call_sp("sp_habilitar_lote", [
             int(d["id_lote"]),
             d["nuevo_estado"],
             d["motivo"],
             d["usuario"]
         ])
-        conn.commit()
-        return jsonify({"ok": True, "mensaje": f"Estado actualizado a {d['nuevo_estado']} y registrado en auditoría."})
-    except Error as err:
-        return jsonify({"ok": False, "error": err.msg}), 400
-    finally:
-        cursor.close()
-        conn.close()
+        return jsonify({"ok": True, "mensaje": f"Estado del lote actualizado a {d['nuevo_estado']} y registrado en auditoría."})
+    except mysql.connector.Error as err:
+        return jsonify({"ok": False, "error": f"Regla de Negocio / Trigger: {err.msg}"}), 400
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
 
-# --- TRIGGER DE INTEGRIDAD: INGRESO DE TICKET DE ACOPIO ---
 @app.route("/api/ticket", methods=["POST"])
-def registrar_ticket():
+def crear_ticket():
     d = request.json
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    conn = get_db()
     try:
+        cur = conn.cursor()
         sql = """
             INSERT INTO ticket_acopio
             (id_lote, id_inspector, codigo_ticket, fecha_recepcion, peso_bruto_kg, peso_tara_kg, humedad_pct, calibre_mm)
             VALUES (%s, %s, %s, NOW(), %s, %s, %s, %s)
         """
-        cursor.execute(sql, (
+        cur.execute(sql, (
             int(d["id_lote"]),
             int(d["id_inspector"]),
-            d["codigo_ticket"],
+            d["codigo_ticket"].strip(),
             float(d["peso_bruto"]),
             float(d["peso_tara"]),
             float(d["humedad"]),
             float(d["calibre"])
         ))
         conn.commit()
-        return jsonify({"ok": True, "mensaje": f"Ticket {d['codigo_ticket']} registrado correctamente en balanza."})
-    except Error as err:
-        return jsonify({"ok": False, "error": f"Bloqueado por Trigger SQL: {err.msg}"}), 400
+        cur.close()
+        return jsonify({"ok": True, "mensaje": f"Ticket {d['codigo_ticket']} registrado en balanza correctamente."})
+    except mysql.connector.Error as err:
+        conn.rollback()
+        return jsonify({"ok": False, "error": f"Validación de Balanza / Trigger: {err.msg}"}), 400
+    except Exception as e:
+        conn.rollback()
+        return jsonify({"ok": False, "error": str(e)}), 400
     finally:
-        cursor.close()
         conn.close()
 
-# --- PROCEDIMIENTO 3: LIQUIDACIÓN DE TICKET ---
 @app.route("/api/liquidar", methods=["POST"])
 def liquidar_ticket():
     d = request.json
-    conn = get_db_connection()
-    cursor = conn.cursor()
     try:
-        cursor.callproc("sp_liquidar_ticket", [
+        call_sp("sp_liquidar_ticket", [
             int(d["id_ticket"]),
             int(d["id_tarifa"]),
             d["forma_pago"]
         ])
-        conn.commit()
-        return jsonify({"ok": True, "mensaje": "Liquidación generada y asociada al productor."})
-    except Error as err:
-        return jsonify({"ok": False, "error": err.msg}), 400
-    finally:
-        cursor.close()
-        conn.close()
+        return jsonify({"ok": True, "mensaje": "Liquidación emitida y calculada oficialmente."})
+    except mysql.connector.Error as err:
+        return jsonify({"ok": False, "error": f"Validación Liquidación: {err.msg}"}), 400
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 8080))
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 8080)), debug=True)
